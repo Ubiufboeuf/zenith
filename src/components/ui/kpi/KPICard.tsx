@@ -1,8 +1,6 @@
 import type { KpiItem } from '@/types/ui/kpiTypes'
 import { Icon } from '../Icon'
 import { TrendBadge } from '../badges/TrendBadge'
-import { useEffect, useState } from 'preact/hooks'
-import type { TrendBadgeProps } from '@/types/ui/badgeTypes'
 
 const COLORS: Record<string, string> = {
   primary: 'text-primary',
@@ -11,23 +9,8 @@ const COLORS: Record<string, string> = {
   info: 'text-info'
 }
 
-export function KPI ({ title, value, subtext, trend: _trend, color, icon: KpiIcon, class: className = '' }: KpiItem) {
+export function KPICard ({ title, value: content, subtext, trend, color, icon: KpiIcon, class: className = '', isLoading: isLoadingContent = false }: KpiItem & { isLoading?: boolean }) {
   const iconColor = (color ? COLORS[color] : '') || color
-  const [isLoadingContent, setIsLoadingContent] = useState(true)
-  const [content, setContent] = useState<string>()
-  const [trend, setTrend] = useState<TrendBadgeProps>()
-    
-  function loadFunctions () {
-    setTimeout(() => {
-      setContent(typeof value === 'function' ? value() : value)
-      setTrend(typeof _trend === 'function' ? _trend() : _trend)
-      setIsLoadingContent(false)
-    }, 1000)
-  }
-
-  useEffect(() => {
-    loadFunctions()
-  }, [])
 
   return (
     <article class={`${className} relative card h-full w-full flex flex-col justify-between overflow-hidden p-4 px-5 gap-1 border border-base-content/20 bg-base-100`}>
