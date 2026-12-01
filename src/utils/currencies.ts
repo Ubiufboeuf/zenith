@@ -1,4 +1,5 @@
 import type { Currency } from '@/types/currencyTypes'
+import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
 
 interface FormatOptions {
   currencyInDisplay: Currency
@@ -8,33 +9,29 @@ interface FormatOptions {
   digits?: number
 }
 
-const DEFAULT_OPTIONS: FormatOptions = {
-  currencyInDisplay: 'UYU',
-  locale: 'es-UY',
-  minDigits: 2,
-  maxDigits: 2
+export function toMinorUnits (amount: number): number {
+  return Math.round(amount * 100)
 }
 
-export const SYMBOL_MAP: Record<string, string> = {
-  EUR: '€',
-  'US$': 'U$S'
+export function fromMinorUnits (amount: number): number {
+  return amount / 100
 }
 
-export function formatCurrency (amount: number, options?: FormatOptions | string): string {
-  let { currencyInDisplay, locale, digits, minDigits = digits, maxDigits = digits } = { ...DEFAULT_OPTIONS }
-  if (typeof options === 'object') {    
-    currencyInDisplay = options.currencyInDisplay || DEFAULT_OPTIONS.currencyInDisplay
-    locale = options.locale || DEFAULT_OPTIONS.locale
-    digits = options.digits || DEFAULT_OPTIONS.digits
-    minDigits = digits || options.minDigits || DEFAULT_OPTIONS.minDigits
-    maxDigits = digits || options.maxDigits || DEFAULT_OPTIONS.maxDigits
-  }
+export function formatCurrency (amount: number, options?: FormatOptions | Currency): string {
+  const config = typeof options === 'string'
+    ? { currencyInDisplay: options }
+    : options
 
-  const formattedNumber = new Intl.NumberFormat(locale, {
-    style: 'decimal',
+  const currency = config?.currencyInDisplay ?? DEFAULT_CURRENCY
+  const locale = config?.locale ?? 'es-UY'
+
+  const minDigits = config?.digits ?? config?.minDigits ?? 2
+  const maxDigits = config?.digits ?? config?.maxDigits ?? 2
+
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
     minimumFractionDigits: minDigits,
     maximumFractionDigits: maxDigits
-  }).format(amount)
-
-  return `${currencyInDisplay} ${formattedNumber}`
+  }).format(fromMinorUnits(amount))
 }
