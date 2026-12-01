@@ -1,3 +1,4 @@
+import type { Currency } from '@/types/currencyTypes'
 import type { KPIData } from '@/types/ui/kpiTypes'
 
 interface KPIsResponse {
@@ -6,7 +7,7 @@ interface KPIsResponse {
     todaySales: {
       current: number
       previous: number
-      currency: string
+      currency: Currency
     }
     transactions: {
       current: number
