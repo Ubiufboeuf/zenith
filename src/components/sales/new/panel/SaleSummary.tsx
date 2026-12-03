@@ -17,8 +17,15 @@ export function SaleSummary () {
   const [generalDiscountType, setGeneralDiscountType] = useState<string>('%')
   
   const [totalDiscount, setTotalDiscount] = useState<number>(0)
-  const [taxableNet, setTaxableNet] = useState<number>(0)
-  const [ivaAmount, setIvaAmount] = useState<number>(0)
+  
+  const taxableNet = useNewSaleStore((state) => state.taxableNet)
+  const setTaxableNet = useNewSaleStore((state) => state.setTaxableNet)
+
+  const exemptNet = useNewSaleStore((state) => state.exemptNet)
+  const setExemptNet = useNewSaleStore((state) => state.setExemptNet)
+
+  const ivaAmount = useNewSaleStore((state) => state.ivaAmount)
+  const setIvaAmount = useNewSaleStore((state) => state.setIvaAmount)
   
   const total = useNewSaleStore((state) => state.total)
   const setTotal = useNewSaleStore((state) => state.setTotal)

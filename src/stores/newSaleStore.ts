@@ -45,6 +45,12 @@ interface NewSaleStore {
   setTotalDiscount: (totalDiscount?: number) => void
   generalDiscount?: number
   setGeneralDiscount: (generalDiscount?: number) => void
+  taxableNet: number
+  setTaxableNet: (taxableNet: number) => void
+  exemptNet: number
+  setExemptNet: (exemptNet: number) => void
+  ivaAmount: number
+  setIvaAmount: (ivaAmount: number) => void
 }
 
 export const useNewSaleStore = create<NewSaleStore>((set, get) => ({
@@ -104,5 +110,11 @@ export const useNewSaleStore = create<NewSaleStore>((set, get) => ({
   totalDiscount: undefined,
   setTotalDiscount: (totalDiscount) => set({ totalDiscount }),
   generalDiscount: undefined,
-  setGeneralDiscount: (generalDiscount) => set({ generalDiscount })
+  setGeneralDiscount: (generalDiscount) => set({ generalDiscount }),
+  taxableNet: 0,
+  setTaxableNet: (taxableNet) => set({ taxableNet }),
+  exemptNet: 0,
+  setExemptNet: (exemptNet) => set({ exemptNet }),
+  ivaAmount: 0,
+  setIvaAmount: (ivaAmount) => set({ ivaAmount })
 }))

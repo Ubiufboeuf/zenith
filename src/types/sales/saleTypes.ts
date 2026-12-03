@@ -15,6 +15,9 @@ export interface Sale {
   subtotal: number
   totalDiscount: number
   generalDiscount: number
+  taxableNet: number
+  exemptNet: number
+  ivaAmount: number
   currency: Currency
   exchangeRate: number | null
   status: SaleStatus
@@ -81,6 +84,9 @@ export interface SalePayload {
   totalDiscount: number
   generalDiscount: number
   total: number
+  taxableNet: number
+  exemptNet: number
+  ivaAmount: number
   
   details: (Omit<SaleDetail, 'id' | 'saleId' | 'snapshot'> & { snapshot: string })[]
   

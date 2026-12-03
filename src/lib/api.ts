@@ -32,6 +32,9 @@ export function structureSaleByApiSale (apiSale: any): Sale | undefined {
     subtotal: apiSale.subtotal,
     total: apiSale.total,
     totalDiscount: apiSale.totalDiscount,
+    taxableNet: apiSale.taxableNet,
+    exemptNet: apiSale.exemptNet,
+    ivaAmount: apiSale.ivaAmount,
     userId: apiSale.userId
   }
 }
