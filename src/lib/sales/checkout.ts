@@ -1,7 +1,9 @@
 import type { SalePayload } from '@/types/sales/saleTypes'
 import { createSale } from '../api'
 import { useNewSaleStore } from '@/stores/newSaleStore'
-import { getExchangeRate } from '../currencies'
+import { convertToCurrency, getExchangeRate } from '../currencies'
+import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
+import { calculatePaymentsTotal } from './newSaleUtils'
 
 export async function checkout () {
   const {
@@ -15,15 +17,23 @@ export async function checkout () {
     .map((p) => ({
       paymentMethod: p.paymentMethod.toUpperCase(),
       currency: p.currency,
-      amountPaid: Math.round(Number(p.amountPaid * 100))
+      amountPaid: p.amountPaid,
+      exchangeRate: getExchangeRate(p.currency)
     }))
-  const totalPayments = payloadPayments.reduce((acc, val) => val.amountPaid + acc, 0)
-  const exchangeRate = getExchangeRate()
+
+  const totalPayments = calculatePaymentsTotal(payloadPayments)
+  const exchangeRate = getExchangeRate()!
 
   if (!documentType || !saleType || !currency || !subtotal || totalPayments < Number(total)) {
     throw new Error('Faltan datos importantes para completar la venta')
   }
 
+  function toSaleCurrency (amount: string | number) {
+    return Math.round(
+      convertToCurrency(Number(amount), DEFAULT_CURRENCY, currency)
+    )
+  }
+  
   const payload: SalePayload = {
     documentType,
     saleType, 
@@ -36,10 +46,10 @@ export async function checkout () {
     cashierId: 'default_cashier', 
     clientId: null,
     
-    subtotal: Math.round(Number(subtotal)),
-    totalDiscount: Math.round(Number(totalDiscount)),
-    generalDiscount: Math.round(Number(generalDiscount)),
-    total: Math.round(Number(total)),
+    subtotal: toSaleCurrency(subtotal),
+    totalDiscount: toSaleCurrency(totalDiscount),
+    generalDiscount: toSaleCurrency(generalDiscount),
+    total: toSaleCurrency(total),
     
     details: listedItems.map((item) => ({
       productId: item.product.id,

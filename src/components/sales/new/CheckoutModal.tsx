@@ -2,14 +2,13 @@ import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { IconDownload, IconPlus, IconPrinter, IconX } from '@/components/ui/Icons'
 import { useNewSaleStore } from '@/stores/newSaleStore'
-import { formatCurrency } from '@/utils/currencies'
 import type { TargetedMouseEvent } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { CheckoutPayment } from './checkout/CheckoutPayment'
 import { v4 } from 'uuid'
-import { convertToCurrency, getAmountToDisplay } from '@/lib/currencies'
+import { getAmountToDisplay } from '@/lib/currencies'
 import { SaveSale } from './checkout/SaveSale'
-import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
+import { calculatePaymentsTotal } from '@/lib/sales/newSaleUtils'
 
 export function CheckoutModal () {
   const modalRef = useRef<HTMLDialogElement>(null)
@@ -26,7 +25,7 @@ export function CheckoutModal () {
   const [paymentsAmount, setPaymentsAmount] = useState(0)
   const displayPaymentsAmount = getAmountToDisplay(paymentsAmount, saleCurrency)
 
-  const rest = useNewSaleStore((state) => state.rest) || paymentsAmount - Number(total)
+  const rest = useNewSaleStore((state) => state.rest)
   const setRest = useNewSaleStore((state) => state.setRest)
 
   const [notEnoughPayments, setNotEnoughPayments] = useState(true)
@@ -56,19 +55,13 @@ export function CheckoutModal () {
 
     if (isCheckoutModalOpen) modal.showModal()
     else modal.close()
-
-    const sum = payments.reduce((acc, p) => acc + convertToCurrency(p.amountPaid, p.currency, DEFAULT_CURRENCY), 0)
-    setPaymentsAmount(sum * 100)
-
-    const rest = sum - Number(total) / 100
-    setRest(rest)
   }, [isCheckoutModalOpen])
   
   useEffect(() => {
-    const sum = payments.reduce((acc, p) => acc + convertToCurrency(p.amountPaid, p.currency, DEFAULT_CURRENCY), 0)
-    setPaymentsAmount(sum * 100)
+    const sum = calculatePaymentsTotal(payments)
+    setPaymentsAmount(sum)
 
-    const rest = sum - Number(total) / 100
+    const rest = sum - Number(total)
     setRest(rest)
 
     setNotEnoughPayments(sum <= 0 || rest < 0)
@@ -115,7 +108,7 @@ export function CheckoutModal () {
             <div class={`${rest >= 0 ? 'ok' : ''} w-full h-fit flex items-center justify-between gap-2 flex-wrap text-error [.ok]:text-accent`}>
               { rest < 0 && <span>Faltan</span> }
               { rest >= 0 && <span>Vuelto</span> }
-              <span class='font-semibold'>{formatCurrency(rest)}</span>
+              <span class='font-semibold'>{getAmountToDisplay(Math.abs(rest), saleCurrency)}</span>
             </div>
           </div>
           <div class='w-full h-fit flex flex-col gap-2 py-6 mt-auto border-t border-base-content/20'>

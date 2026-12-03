@@ -4,9 +4,11 @@ import { IconCash, IconSend, IconTrash } from '@/components/ui/Icons'
 import { Select, type SelectOption } from '@/components/ui/Select'
 import { CURRENCIES, DEFAULT_CURRENCY } from '@/constants/currencyConstants'
 import { convertToCurrency } from '@/lib/currencies'
+import { calculatePaymentsTotal } from '@/lib/sales/newSaleUtils'
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import type { Currency } from '@/types/currencyTypes'
 import type { Payment } from '@/types/sales/saleTypes'
+import { fromMinorUnits, toMinorUnits } from '@/utils/currencies'
 import type { TargetedInputEvent } from 'preact'
 import { useRef, useState } from 'preact/hooks'
 
@@ -26,7 +28,7 @@ const terminals: string[] = [
   'Terminal A - OCA'
 ]
 
-export function CheckoutPayment ({ idx, payment: { id } }: Props) {
+export function CheckoutPayment ({ idx, payment: { id, amountPaid } }: Props) {
   const updatePayment = useNewSaleStore((state) => state.updatePayment)
   const deletePayment = useNewSaleStore((state) => state.deletePayment)
   const rest = useNewSaleStore((state) => state.rest)
@@ -38,19 +40,26 @@ export function CheckoutPayment ({ idx, payment: { id } }: Props) {
   function handleFillRest () {
     if (rest >= 0) return
 
+    const { payments, total } = useNewSaleStore.getState()
     const currency = currencyRef.current!.value as Currency
-    const currentAmount = Number(amount ?? 0)
-
     const missingAmount = convertToCurrency(-rest, DEFAULT_CURRENCY, currency)
 
-    const newAmount = Math.ceil(
-      (currentAmount + missingAmount) * 100 - 1e-9
-    ) / 100
+    let newAmount = amountPaid + Math.round(missingAmount)
 
-    setAmount(String(newAmount))
-    updatePayment(id, { amountPaid: newAmount })
+    const updatedPayments = payments.map((p) =>
+      p.id === id
+        ? { ...p, amountPaid: newAmount, currency }
+        : p
+    )
+
+    if (calculatePaymentsTotal(updatedPayments) < Number(total)) {
+      newAmount += 1
+    }
+
+    setAmount(String(fromMinorUnits(newAmount)))
+    updatePayment(id, { amountPaid: newAmount, currency })
   }
-
+  
   function removePayment () {
     deletePayment(id)
   }
@@ -60,7 +69,7 @@ export function CheckoutPayment ({ idx, payment: { id } }: Props) {
     setAmount(value)
 
     const currency = currencyRef.current!.value as Currency
-    updatePayment(id, { amountPaid: Number(value), currency })
+    updatePayment(id, { amountPaid: toMinorUnits(Number(value)), currency })
   }
 
   function handleChangeMethod (option: SelectOption) {
@@ -72,7 +81,7 @@ export function CheckoutPayment ({ idx, payment: { id } }: Props) {
 
     const { value } = amountRef.current
     const currency = option.id as Currency
-    updatePayment(id, { amountPaid: Number(value), currency })
+    updatePayment(id, { amountPaid: toMinorUnits(Number(value)), currency })
   }
   
   return (

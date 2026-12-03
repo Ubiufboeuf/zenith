@@ -20,6 +20,7 @@ export function structureSaleByApiSale (apiSale: any): Sale | undefined {
     clientId: apiSale.clientId,
     createdAt: apiSale.createdAt,
     currency: apiSale.currency,
+    exchangeRate: apiSale.exchangeRate ?? null,
     documentNumber: apiSale.documentNumber,
     documentSerie: apiSale.documentSerie,
     documentType: apiSale.documentType,

@@ -2,11 +2,12 @@ import { useNewSaleStore } from '@/stores/newSaleStore'
 import type { ListedItem } from '../ListView'
 import type { TargetedInputEvent } from 'preact'
 import { limit } from '@/lib/utils'
+import { fromMinorUnits, toMinorUnits } from '@/utils/currencies'
 
 export function UnitPrice ({ id, product: { salePrice }, unitPriceAtMoment }: ListedItem) {
   const updateListedItem = useNewSaleStore((state) => state.updateListedItem)
   const absolutePrice = unitPriceAtMoment ?? salePrice
-  const displayPrice = absolutePrice / 100
+  const displayPrice = fromMinorUnits(absolutePrice)
 
   function updateUnitPrice (event: TargetedInputEvent<HTMLInputElement>) {
     const { value } = event.currentTarget
@@ -17,7 +18,7 @@ export function UnitPrice ({ id, product: { salePrice }, unitPriceAtMoment }: Li
     }
     
     const parsedValue = Number(value)
-    const absoluteValue = limit(0, parsedValue * 100)
+    const absoluteValue = limit(0, toMinorUnits(parsedValue))
 
     updateListedItem(id, { unitPriceAtMoment: absoluteValue })
   }
@@ -28,7 +29,7 @@ export function UnitPrice ({ id, product: { salePrice }, unitPriceAtMoment }: Li
       <input
         type='number'
         value={displayPrice}
-        placeholder={String(salePrice)}
+        placeholder={String(fromMinorUnits(salePrice))}
         min='0'
         step={0.01}
         onInput={updateUnitPrice}

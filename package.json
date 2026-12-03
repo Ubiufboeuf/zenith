@@ -12,6 +12,7 @@
     "astro": "astro"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@eslint/css": "1.4.0",
     "@eslint/js": "10.0.1",
     "@eslint/json": "2.0.1",
@@ -22,21 +23,22 @@
     "eslint": "10.6.0",
     "eslint-plugin-react": "7.37.5",
     "globals": "17.7.0",
+    "typescript": "6",
     "typescript-eslint": "8.62.1"
   },
   "dependencies": {
     "@astrojs/preact": "6.0.1",
-    "@astrojs/vercel": "^11.0.4",
     "@astrojs/sitemap": "^3.7.4",
+    "@astrojs/vercel": "^11.0.4",
     "@tailwindcss/vite": "4.3.2",
     "preact": "10.29.4",
+    "react": "npm:@preact/compat@18.3.1",
+    "react-dom": "npm:@preact/compat@18.3.1",
     "shiki": "4.3.1",
     "snarkdown": "2.0.0",
     "tailwindcss": "4.3.2",
     "temporal-polyfill": "1.0.4",
     "uuid": "14.0.2",
-    "zustand": "5.0.15",
-    "react": "npm:@preact/compat@18.3.1",
-    "react-dom": "npm:@preact/compat@18.3.1"
+    "zustand": "5.0.15"
   }
 }

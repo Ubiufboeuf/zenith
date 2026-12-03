@@ -9,8 +9,8 @@ const CURRENCY_VALUE_IN_UYU: Record<Currency, number> = {
   EUR: 45.36
 }
 
-export function getExchangeRate (): number | undefined {
-  const { currency } = useNewSaleStore.getState()
+export function getExchangeRate (currency?: Currency): number | undefined {
+  currency ??= useNewSaleStore.getState().currency
   return currency && CURRENCY_VALUE_IN_UYU[currency]
 }
 
@@ -25,7 +25,8 @@ export function convertToCurrency (amount: number, from: Currency | undefined, t
 
 export function getAmountToDisplay (amount: string | number | undefined, saleCurrency: Currency | undefined, minDigits?: number, maxDigits?: number) {
   if (amount === undefined || saleCurrency === undefined) return amount ? Number(amount) : 0
+
   const converted = convertToCurrency(Number(amount), DEFAULT_CURRENCY, saleCurrency)
-  const toDisplay = converted > 0 ? converted / 100 : converted
-  return formatCurrency(toDisplay, { currencyInDisplay: saleCurrency, minDigits, maxDigits })
+
+  return formatCurrency(converted, { currencyInDisplay: saleCurrency, minDigits, maxDigits })
 }

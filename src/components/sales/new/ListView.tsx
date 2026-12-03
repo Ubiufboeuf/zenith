@@ -23,7 +23,7 @@ import { ProductInfo } from './list/ProductInfo'
 import { DeleteProduct } from './list/DeleteProduct'
 import { getProducts } from '@/components/products/ProductsView'
 
-export interface ListedItem extends Omit<SaleDetail, 'saleId' | 'currency'> {
+export interface ListedItem extends Omit<SaleDetail, 'saleId' | 'currency' | 'snapshot'> {
   product: ProductWithCodes
   enabled: boolean
 }
@@ -106,7 +106,7 @@ export function ListView () {
           <SearchBar placeholder='Busca por código' />
         </div>
         <div class='flex-1 w-full overflow-y-auto rounded-lg border border-base-content/20 bg-base-100'>
-          { products.map(({ id, title, subtitle, salePrice, codes, provider, stock }) => {
+          { products.map(({ id, title, subtitle, salePrice, saleCurrency, codes, provider, stock }) => {
             const mainCode = codes.find((c) => c?.isMain)?.code
             const unit = Math.random() > 0.5 ? 'un' : 'mts'
             return (
@@ -127,7 +127,7 @@ export function ListView () {
                 </div>
                 <div class='ml-auto flex items-center gap-4'>
                   <span class='text-base-content/70'>{stock} {unit}</span>
-                  <strong class='text-base-content font-semibold'>{formatCurrency(salePrice / 100)}</strong>
+                  <strong class='text-base-content font-semibold'>{formatCurrency(salePrice, saleCurrency)}</strong>
                 </div>
                 <Icon class='size-5 text-base-content opacity-70'>
                   <IconPlus />

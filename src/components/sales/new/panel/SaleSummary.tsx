@@ -3,8 +3,10 @@ import { useNewSaleStore } from '@/stores/newSaleStore'
 import { useEffect, useState } from 'preact/hooks'
 import type { ListedItem } from '../ListView'
 import { calculateLineIva, calculateLineNet, calculateLineTotal } from '@/lib/sales/newSaleUtils'
-import { getAmountToDisplay } from '@/lib/currencies'
+import { convertToCurrency, getAmountToDisplay } from '@/lib/currencies'
 import type { TargetedInputEvent } from 'preact'
+import { toMinorUnits } from '@/utils/currencies'
+import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
 
 export function SaleSummary () {
   const listedItems = useNewSaleStore((state) => state.listedItems)
@@ -14,9 +16,9 @@ export function SaleSummary () {
   const [generalDiscount, setGeneralDiscount] = useState<number>(0)
   const [generalDiscountType, setGeneralDiscountType] = useState<string>('%')
   
-  const [totalDiscount, setTotalDiscount] = useState<string | number>('0')
-  const [taxableNet, setTaxableNet] = useState<string | number>('0')
-  const [ivaAmount, setIvaAmount] = useState<string | number>('0')
+  const [totalDiscount, setTotalDiscount] = useState<number>(0)
+  const [taxableNet, setTaxableNet] = useState<number>(0)
+  const [ivaAmount, setIvaAmount] = useState<number>(0)
   
   const total = useNewSaleStore((state) => state.total)
   const setTotal = useNewSaleStore((state) => state.setTotal)
@@ -35,28 +37,30 @@ export function SaleSummary () {
     let itemsTotal = 0
 
     for (const listedItem of listedItems) {
-      if (!listedItem.enabled || !listedItem.unitPriceAtMoment) continue
+      if (!listedItem.enabled || listedItem.unitPriceAtMoment === 0) continue
       
-      rawSubtotal += calculateLineTotal(listedItem, false)
-      taxableNetSum += calculateLineNet(listedItem, true)
-      ivaAmountSum += calculateLineIva(listedItem, true)
-      itemsTotal += calculateLineTotal(listedItem, true)
+      const currency = listedItem.product.saleCurrency
+
+      rawSubtotal += convertToCurrency(calculateLineTotal(listedItem, false), currency, DEFAULT_CURRENCY)
+      taxableNetSum += convertToCurrency(calculateLineNet(listedItem, true), currency, DEFAULT_CURRENCY)
+      ivaAmountSum += convertToCurrency(calculateLineIva(listedItem, true), currency, DEFAULT_CURRENCY)
+      itemsTotal += convertToCurrency(calculateLineTotal(listedItem, true), currency, DEFAULT_CURRENCY)
     }
     
     const generalDiscountAmount = generalDiscountType === '%'
-      ? itemsTotal * (generalDiscount / 100)
-      : generalDiscount * 100
+      ? Math.round(itemsTotal * (generalDiscount / 100))
+      : toMinorUnits(generalDiscount)
 
     const finalTotal = Math.max(0, itemsTotal - generalDiscountAmount)
     
     const lineDiscounts = rawSubtotal - itemsTotal
     const totalDiscountValue = lineDiscounts + generalDiscountAmount
 
-    setSubtotal(rawSubtotal.toFixed(5))
-    setTotalDiscount(totalDiscountValue.toFixed(5))
-    setTaxableNet(taxableNetSum.toFixed(5))
-    setIvaAmount(ivaAmountSum.toFixed(5))
-    setTotal(finalTotal.toFixed(5))
+    setSubtotal(Math.round(rawSubtotal))
+    setTotalDiscount(Math.round(totalDiscountValue))
+    setTaxableNet(Math.round(taxableNetSum))
+    setIvaAmount(Math.round(ivaAmountSum))
+    setTotal(Math.round(finalTotal))
   }
 
   function handleInput (event: TargetedInputEvent<HTMLInputElement>) {

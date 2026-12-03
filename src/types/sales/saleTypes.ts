@@ -16,6 +16,7 @@ export interface Sale {
   totalDiscount: number
   generalDiscount: number
   currency: Currency
+  exchangeRate: number | null
   status: SaleStatus
   paymentStatus: PaymentStatus
   documentType: DocumentType
@@ -70,7 +71,7 @@ export interface SalePayload {
   documentType: DocumentType
   saleType: SaleType
   currency: Currency
-  exchangeRate?: number
+  exchangeRate: number
   
   userId: string | null
   cashierId: string

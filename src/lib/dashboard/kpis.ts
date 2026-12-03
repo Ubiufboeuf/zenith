@@ -1,5 +1,6 @@
 import type { Currency } from '@/types/currencyTypes'
 import type { KPIData } from '@/types/ui/kpiTypes'
+import { formatCurrency } from '@/utils/currencies'
 
 interface KPIsResponse {
   success: boolean
@@ -53,16 +54,9 @@ export async function getKPIs (): Promise<Record<string, KPIData>> {
 
   const transactionsChange = transactions.current - transactions.previous
 
-  const salesValue = todaySales.currency === 'UYU'
-    ? todaySales.current
-    : todaySales.current / 100
-
   return {
     'today-sales': {
-      value: new Intl.NumberFormat('es-UY', {
-        style: 'currency',
-        currency: todaySales.currency
-      }).format(salesValue),
+      value: formatCurrency(todaySales.current, todaySales.currency),
       trend: {
         label: salesChange === null
           ? 'Sin comparación'

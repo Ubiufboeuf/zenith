@@ -104,7 +104,7 @@ const columns: TableColumn<Sale>[] = [
     width: '1fr',
     align: 'end',
     render: ({ total, currency }) => (
-      <strong class='font-semibold text-base-content'>{formatCurrency(total / 100, currency)}</strong>
+      <strong class='font-semibold text-base-content'>{formatCurrency(total, currency)}</strong>
     )
   }
 ]

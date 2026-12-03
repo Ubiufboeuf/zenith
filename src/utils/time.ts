@@ -3,7 +3,7 @@
 export const sleep = async (ms: number) => await new Promise((res) => setTimeout(res, ms))
 
 export function debounce<T extends (...args: any[]) => any> (cb: T, timeout: number): (...args: Parameters<T>) => void {
-  let timeoutId: number | null = null
+  let timeoutId: ReturnType<typeof setTimeout> | null = null
   
   return function (this: T, ...args: any[]) {
     if (timeoutId) clearTimeout(timeoutId)
@@ -15,7 +15,7 @@ export function debounce<T extends (...args: any[]) => any> (cb: T, timeout: num
 }
 
 export function debounceAsync<T extends (...args: any[]) => any> (cb: T, timeout: number): (...args: Parameters<T>) => Promise<Awaited<ReturnType<T>>> {
-  let timeoutId: number | null = null
+  let timeoutId: ReturnType<typeof setTimeout> | null = null
   let rejectPrevious: ((reason?: any) => void) | null = null
   
   return function (this: any, ...args: Parameters<T>[]) {
