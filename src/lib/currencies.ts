@@ -23,7 +23,7 @@ export function convertToCurrency (amount: number, from: Currency | undefined, t
   return amount * (prevRate / newRate)
 }
 
-export function getAmountToDisplay (amount: string | number | undefined, saleCurrency: Currency | undefined, minDigits?: number, maxDigits?: number) {
+export function getAmountToDisplayFromUYU (amount: string | number | undefined, saleCurrency: Currency | undefined, minDigits?: number, maxDigits?: number) {
   if (amount === undefined || saleCurrency === undefined) return amount ? Number(amount) : 0
 
   const converted = convertToCurrency(Number(amount), DEFAULT_CURRENCY, saleCurrency)

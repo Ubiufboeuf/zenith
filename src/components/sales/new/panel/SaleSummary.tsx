@@ -3,7 +3,7 @@ import { useNewSaleStore } from '@/stores/newSaleStore'
 import { useEffect, useState } from 'preact/hooks'
 import type { ListedItem } from '../ListView'
 import { calculateLineIva, calculateLineNet, calculateLineTotal } from '@/lib/sales/newSaleUtils'
-import { convertToCurrency, getAmountToDisplay } from '@/lib/currencies'
+import { convertToCurrency, getAmountToDisplayFromUYU } from '@/lib/currencies'
 import type { TargetedInputEvent } from 'preact'
 import { toMinorUnits } from '@/utils/currencies'
 import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
@@ -24,11 +24,11 @@ export function SaleSummary () {
   const setTotal = useNewSaleStore((state) => state.setTotal)
   const saleCurrency = useNewSaleStore((state) => state.currency)
 
-  const displayTotal = getAmountToDisplay(total, saleCurrency, 2, 2)
-  const displaySubtotal = getAmountToDisplay(subtotal, saleCurrency, 2, 2)
-  const displayTotalDiscount = getAmountToDisplay(totalDiscount, saleCurrency, 2, 2)
-  const displayTaxableNet = getAmountToDisplay(taxableNet, saleCurrency, 2, 2)
-  const displayIvaAmount = getAmountToDisplay(ivaAmount, saleCurrency, 2, 2)
+  const displayTotal = getAmountToDisplayFromUYU(total, saleCurrency, 2, 2)
+  const displaySubtotal = getAmountToDisplayFromUYU(subtotal, saleCurrency, 2, 2)
+  const displayTotalDiscount = getAmountToDisplayFromUYU(totalDiscount, saleCurrency, 2, 2)
+  const displayTaxableNet = getAmountToDisplayFromUYU(taxableNet, saleCurrency, 2, 2)
+  const displayIvaAmount = getAmountToDisplayFromUYU(ivaAmount, saleCurrency, 2, 2)
 
   function updateSummary (listedItems: ListedItem[]) {
     let rawSubtotal = 0

@@ -6,7 +6,7 @@ import type { TargetedMouseEvent } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { CheckoutPayment } from './checkout/CheckoutPayment'
 import { v4 } from 'uuid'
-import { getAmountToDisplay } from '@/lib/currencies'
+import { getAmountToDisplayFromUYU } from '@/lib/currencies'
 import { SaveSale } from './checkout/SaveSale'
 import { calculatePaymentsTotal } from '@/lib/sales/newSaleUtils'
 
@@ -18,12 +18,12 @@ export function CheckoutModal () {
   
   const saleCurrency = useNewSaleStore((state) => state.currency)
   const total = useNewSaleStore((state) => state.total)
-  const displayTotal = getAmountToDisplay(total, saleCurrency)
+  const displayTotal = getAmountToDisplayFromUYU(total, saleCurrency)
 
   const payments = useNewSaleStore((state) => state.payments)
   const addPayment = useNewSaleStore((state) => state.addPayment)
   const [paymentsAmount, setPaymentsAmount] = useState(0)
-  const displayPaymentsAmount = getAmountToDisplay(paymentsAmount, saleCurrency)
+  const displayPaymentsAmount = getAmountToDisplayFromUYU(paymentsAmount, saleCurrency)
 
   const rest = useNewSaleStore((state) => state.rest)
   const setRest = useNewSaleStore((state) => state.setRest)
@@ -108,7 +108,7 @@ export function CheckoutModal () {
             <div class={`${rest >= 0 ? 'ok' : ''} w-full h-fit flex items-center justify-between gap-2 flex-wrap text-error [.ok]:text-accent`}>
               { rest < 0 && <span>Faltan</span> }
               { rest >= 0 && <span>Vuelto</span> }
-              <span class='font-semibold'>{getAmountToDisplay(Math.abs(rest), saleCurrency)}</span>
+              <span class='font-semibold'>{getAmountToDisplayFromUYU(Math.abs(rest), saleCurrency)}</span>
             </div>
           </div>
           <div class='w-full h-fit flex flex-col gap-2 py-6 mt-auto border-t border-base-content/20'>
