@@ -2,12 +2,14 @@
 import Layout from '@/layouts/layout.astro'
 import { SaleView } from '@/components/sales/[id]/SaleView'
 import { DetailsPanel } from '@/components/sales/[id]/DetailsPanel'
+import { LoadSale } from '@/components/sales/[id]/LoadSale';
 
 const { id } = Astro.params
 if (!id) return Astro.redirect('/sales')
 ---
 
 <Layout class='flex flex-row' sidebar={false}>
-  <SaleView id={id} client:load />
+  <LoadSale id={id} client:load />
+  <SaleView client:load />
   <DetailsPanel client:load />
 </Layout>
