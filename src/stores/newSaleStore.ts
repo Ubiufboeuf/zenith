@@ -1,7 +1,7 @@
 import type { ListedItem } from '@/components/sales/new/ListView'
-import { CURRENCIES } from '@/constants/currencyConstants'
+import { CURRENCIES, DEFAULT_DISCOUNT_TYPE } from '@/constants/currencyConstants'
 import { DOCUMENT_TYPE, SALE_TYPE } from '@/constants/saleConstants'
-import type { Currency } from '@/types/currencyTypes'
+import type { Currency, DiscountType } from '@/types/currencyTypes'
 import type { ProductWithCodes } from '@/types/products/productTypes'
 import type { DocumentType, Payment, SaleType } from '@/types/sales/saleTypes'
 import { create } from 'zustand'
@@ -45,6 +45,10 @@ interface NewSaleStore {
   setTotalDiscount: (totalDiscount?: number) => void
   generalDiscount?: number
   setGeneralDiscount: (generalDiscount?: number) => void
+  generalDiscountType: DiscountType
+  setGeneralDiscountType: (generalDiscountType: DiscountType) => void
+  generalDiscountAmount?: number
+  setGeneralDiscountAmount: (generalDiscountAmount?: number) => void
   taxableNet: number
   setTaxableNet: (taxableNet: number) => void
   exemptNet: number
@@ -111,6 +115,10 @@ export const useNewSaleStore = create<NewSaleStore>((set, get) => ({
   setTotalDiscount: (totalDiscount) => set({ totalDiscount }),
   generalDiscount: undefined,
   setGeneralDiscount: (generalDiscount) => set({ generalDiscount }),
+  generalDiscountType: DEFAULT_DISCOUNT_TYPE,
+  setGeneralDiscountType: (generalDiscountType) => set({ generalDiscountType }),
+  generalDiscountAmount: undefined,
+  setGeneralDiscountAmount: (generalDiscountAmount) => set({ generalDiscountAmount }),
   taxableNet: 0,
   setTaxableNet: (taxableNet) => set({ taxableNet }),
   exemptNet: 0,

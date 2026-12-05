@@ -7,9 +7,20 @@ import { calculatePaymentsTotal } from './newSaleUtils'
 
 export async function checkout () {
   const {
-    documentType, saleType, currency,
-    subtotal, totalDiscount = 0, generalDiscount = 0, total,
-    listedItems, payments
+    documentType,
+    saleType, 
+    currency,
+    subtotal,
+    totalDiscount = 0,
+    generalDiscount = 0,
+    generalDiscountAmount = 0,
+    generalDiscountType,
+    total,
+    taxableNet,
+    exemptNet,
+    ivaAmount,
+    listedItems,
+    payments
   } = useNewSaleStore.getState()
 
   const payloadPayments = payments
@@ -49,7 +60,12 @@ export async function checkout () {
     subtotal: toSaleCurrency(subtotal),
     totalDiscount: toSaleCurrency(totalDiscount),
     generalDiscount: toSaleCurrency(generalDiscount),
+    generalDiscountType,
+    generalDiscountAmount: toSaleCurrency(generalDiscountAmount),
     total: toSaleCurrency(total),
+    taxableNet: toSaleCurrency(taxableNet),
+    exemptNet: toSaleCurrency(exemptNet),
+    ivaAmount: toSaleCurrency(ivaAmount),
     
     details: listedItems.map((item) => ({
       productId: item.product.id,
@@ -57,12 +73,16 @@ export async function checkout () {
       unitPriceAtMoment: Math.round(Number(item.unitPriceAtMoment)),
       ivaRate: item.ivaRate,
       discount: item.discount,
+      discountType: item.discountType,
       currency: item.product.saleCurrency,
       snapshot: JSON.stringify(item.product)
     })),
     
     payments: payloadPayments
   }
+  
+  console.log(payload)
+  return
   
   try {
     await createSale(payload)

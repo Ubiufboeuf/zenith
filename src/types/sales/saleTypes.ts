@@ -1,5 +1,5 @@
 import type { DOCUMENT_TYPE, PAYMENT_STATUS, SALE_TYPE, SALE_STATUS } from '@/constants/saleConstants'
-import type { Currency } from '../currencyTypes'
+import type { Currency, DiscountType } from '../currencyTypes'
 import type { ProductWithCodes } from '../products/productTypes'
 
 export type DocumentType = typeof DOCUMENT_TYPE[keyof typeof DOCUMENT_TYPE]
@@ -38,6 +38,7 @@ export interface SaleDetail {
   unitPriceAtMoment: number
   currency: Currency
   discount: number
+  discountType: DiscountType
   ivaRate: number
   snapshot: ProductWithCodes
 }
@@ -83,6 +84,7 @@ export interface SalePayload {
   subtotal: number
   totalDiscount: number
   generalDiscount: number
+  generalDiscountType: DiscountType
   total: number
   taxableNet: number
   exemptNet: number

@@ -22,6 +22,7 @@ import { Quantity } from './list/Quantity'
 import { ProductInfo } from './list/ProductInfo'
 import { DeleteProduct } from './list/DeleteProduct'
 import { getProducts } from '@/components/products/ProductsView'
+import { DEFAULT_DISCOUNT_TYPE } from '@/constants/currencyConstants'
 
 export interface ListedItem extends Omit<SaleDetail, 'saleId' | 'currency' | 'snapshot'> {
   product: ProductWithCodes
@@ -69,6 +70,7 @@ export function ListView () {
       id: v4(),
       productId: id,
       discount: 0,
+      discountType: DEFAULT_DISCOUNT_TYPE,
       ivaRate: 22,
       product,
       quantity: 1,

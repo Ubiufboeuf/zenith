@@ -6,23 +6,28 @@ import { calculateLineIva, calculateLineNet, calculateLineTotal } from '@/lib/sa
 import { convertToCurrency, getAmountToDisplayFromUYU } from '@/lib/currencies'
 import type { TargetedInputEvent } from 'preact'
 import { toMinorUnits } from '@/utils/currencies'
-import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
+import { DEFAULT_CURRENCY, DISCOUNT_TYPES } from '@/constants/currencyConstants'
+import type { DiscountType } from '@/types/currencyTypes'
 
 export function SaleSummary () {
   const listedItems = useNewSaleStore((state) => state.listedItems)
   const subtotal = useNewSaleStore((state) => state.subtotal)
   const setSubtotal = useNewSaleStore((state) => state.setSubtotal)
   
-  const [generalDiscount, setGeneralDiscount] = useState<number>(0)
-  const [generalDiscountType, setGeneralDiscountType] = useState<string>('%')
+  const [localGeneralDiscount, setLocalGeneralDiscount] = useState<number>(0)
+  const setGeneralDiscount = useNewSaleStore((state) => state.setGeneralDiscount)
+  const generalDiscountType = useNewSaleStore((state) => state.generalDiscountType)
+  const setGeneralDiscountType = useNewSaleStore((state) => state.setGeneralDiscountType)
+  const setGeneralDiscountAmount = useNewSaleStore((state) => state.setGeneralDiscountAmount)
   
-  const [totalDiscount, setTotalDiscount] = useState<number>(0)
+  const [localTotalDiscount, setLocalTotalDiscount] = useState<number>(0)
+  const setTotalDiscount = useNewSaleStore((state) => state.setTotalDiscount)
   
   const taxableNet = useNewSaleStore((state) => state.taxableNet)
   const setTaxableNet = useNewSaleStore((state) => state.setTaxableNet)
 
-  const exemptNet = useNewSaleStore((state) => state.exemptNet)
-  const setExemptNet = useNewSaleStore((state) => state.setExemptNet)
+  // const exemptNet = useNewSaleStore((state) => state.exemptNet)
+  // const setExemptNet = useNewSaleStore((state) => state.setExemptNet)
 
   const ivaAmount = useNewSaleStore((state) => state.ivaAmount)
   const setIvaAmount = useNewSaleStore((state) => state.setIvaAmount)
@@ -33,7 +38,7 @@ export function SaleSummary () {
 
   const displayTotal = getAmountToDisplayFromUYU(total, saleCurrency, 2, 2)
   const displaySubtotal = getAmountToDisplayFromUYU(subtotal, saleCurrency, 2, 2)
-  const displayTotalDiscount = getAmountToDisplayFromUYU(totalDiscount, saleCurrency, 2, 2)
+  const displayTotalDiscount = getAmountToDisplayFromUYU(localTotalDiscount, saleCurrency, 2, 2)
   const displayTaxableNet = getAmountToDisplayFromUYU(taxableNet, saleCurrency, 2, 2)
   const displayIvaAmount = getAmountToDisplayFromUYU(ivaAmount, saleCurrency, 2, 2)
 
@@ -55,8 +60,8 @@ export function SaleSummary () {
     }
     
     const generalDiscountAmount = generalDiscountType === '%'
-      ? Math.round(itemsTotal * (generalDiscount / 100))
-      : toMinorUnits(generalDiscount)
+      ? Math.round(itemsTotal * (localGeneralDiscount / 100))
+      : toMinorUnits(localGeneralDiscount)
 
     const finalTotal = Math.max(0, itemsTotal - generalDiscountAmount)
     
@@ -64,6 +69,9 @@ export function SaleSummary () {
     const totalDiscountValue = lineDiscounts + generalDiscountAmount
 
     setSubtotal(Math.round(rawSubtotal))
+    setGeneralDiscount(localGeneralDiscount)
+    setGeneralDiscountAmount(generalDiscountAmount)
+    setLocalTotalDiscount(Math.round(totalDiscountValue))
     setTotalDiscount(Math.round(totalDiscountValue))
     setTaxableNet(Math.round(taxableNetSum))
     setIvaAmount(Math.round(ivaAmountSum))
@@ -73,12 +81,12 @@ export function SaleSummary () {
   function handleInput (event: TargetedInputEvent<HTMLInputElement>) {
     const input = event.currentTarget
     if (!input) return
-    setGeneralDiscount(Number(input.value) || 0)
+    setLocalGeneralDiscount(Number(input.value) || 0)
   }
 
   useEffect(() => {
     updateSummary(listedItems)
-  }, [listedItems, generalDiscount, generalDiscountType])
+  }, [listedItems, localGeneralDiscount, generalDiscountType])
   
   return (
     <div class='flex flex-col gap-2'>
@@ -99,11 +107,11 @@ export function SaleSummary () {
             onInput={handleInput} 
           />
           <Select
-            options={['%', '$']}
+            options={[...DISCOUNT_TYPES]}
             class='select-sm w-16 font-semibold'
             defaultValue='%'
             onChange={(option) => {
-              setGeneralDiscountType(option.id)
+              setGeneralDiscountType(option.id as DiscountType)
             }}
           />
         </div>
