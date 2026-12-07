@@ -15,6 +15,8 @@ export interface Sale {
   subtotal: number
   totalDiscount: number
   generalDiscount: number
+  generalDiscountType: DiscountType
+  generalDiscountAmount: number
   taxableNet: number
   exemptNet: number
   ivaAmount: number
@@ -85,6 +87,7 @@ export interface SalePayload {
   totalDiscount: number
   generalDiscount: number
   generalDiscountType: DiscountType
+  generalDiscountAmount: number
   total: number
   taxableNet: number
   exemptNet: number

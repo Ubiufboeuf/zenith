@@ -50,11 +50,9 @@ export function ListView () {
   const [searchListPage, setSearchListPage] = useState(1)
 
   function whenToFocus () {
-    if (document.activeElement instanceof HTMLInputElement) return false
-    if (document.activeElement instanceof HTMLTextAreaElement) return false
-    return true
+    return !useNewSaleStore.getState().isCheckoutModalOpen
   }
-
+  
   function changePage (currentPage: number, newPage: number) {
     console.log({ currentPage, newPage })
     setSearchListPage(newPage)
@@ -92,7 +90,7 @@ export function ListView () {
       <div class='relative h-full' hidden={page !== 1}>
         { !listedItems.length && <div class='absolute z-4 left-1/2 top-1/2 -translate-1/2 flex flex-col gap-2 text-center text-base-content/60 font-semibold'>
           <span>Nada cargado todavía.</span>
-          <span>Pulsa <kbd class='kbd'>2</kbd> para buscar un artículo.</span>
+          <span>Pulsa <kbd class='kbd'>F2</kbd> para buscar un artículo.</span>
         </div> }
         <Table
           id='loaded-products-in-new-sale'
@@ -145,7 +143,7 @@ export function ListView () {
             <IconList />
           </Icon>
           <strong class='font-semibold'>Listado de productos</strong>
-          <Keybinds keys='1' onBind={() => setPage(1)} when={whenToFocus} />
+          <Keybinds keys='F1' onBind={() => setPage(1)} when={whenToFocus} />
         </Button>
 
         <Button fill={page !== 2 ? 'ghost' : 'outline'} class={`${page !== 2 ? '' : 'current'} gap-3 [.current]:border-base-content/10 [.current]:bg-base-100`} onClick={() => setPage(2)}>
@@ -153,7 +151,7 @@ export function ListView () {
             <IconSearch />
           </Icon>
           <strong class='font-semibold text-base-content/80'>Buscar</strong>
-          <Keybinds keys='2' onBind={() => setPage(2)} when={whenToFocus} />
+          <Keybinds keys='F2' onBind={() => setPage(2)} when={whenToFocus} />
         </Button>
 
         <Pagination

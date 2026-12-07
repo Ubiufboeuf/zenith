@@ -4,14 +4,44 @@ import { API_URL } from '@/constants/envConstants'
 import type { ProductWithCodes } from '@/types/products/productTypes'
 import type { Sale, SalePayload } from '@/types/sales/saleTypes'
 
-export async function createSale (payload: SalePayload) {
-  const res = await fetch(`${API_URL}/sales`, {
-    method: 'POST',
-    body: JSON.stringify(payload)      
-  })
+export class SaleResultUnknownError extends Error {}
 
-  const data = await res.json()
-  console.log('Response:', res.status, data)
+export async function createSale (payload: SalePayload) {
+  let res: Response
+  let data
+
+  try {
+    res = await fetch(`${API_URL}/sales`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    })
+
+    data = await res.json()
+  } catch {
+    throw new SaleResultUnknownError(
+      'No se pudo confirmar el guardado de la venta'
+    )
+  }
+
+  if (res.ok && data?.success === true) {
+    return data
+  }
+
+  if (
+    data?.success === false &&
+    (res.ok || res.status === 400)
+  ) {
+    throw new Error(
+      data.message || 'La venta fue rechazada'
+    )
+  }
+
+  throw new SaleResultUnknownError(
+    'No se pudo determinar el estado de la venta'
+  )
 }
 
 export function structureSaleByApiSale (apiSale: any): Sale | undefined {
@@ -25,6 +55,8 @@ export function structureSaleByApiSale (apiSale: any): Sale | undefined {
     documentSerie: apiSale.documentSerie,
     documentType: apiSale.documentType,
     generalDiscount: apiSale.generalDiscount,
+    generalDiscountType: apiSale.generalDiscountType,
+    generalDiscountAmount: apiSale.generalDiscountAmount,
     lastModified: apiSale.lastModified,
     paymentStatus: apiSale.paymentStatus,
     saleType: apiSale.saleType,

@@ -13,9 +13,9 @@ import type { TargetedInputEvent } from 'preact'
 import { useRef, useState } from 'preact/hooks'
 
 const paymentOptions: SelectOption[] = [
-  { id: 'CASH', label: 'Efectivo', default: true },
-  { id: 'DEBIT', label: 'Débito' },
-  { id: 'CREDIT', label: 'Crédito' },
+  { id: 'CASH', label: 'Efectivo' },
+  { id: 'DEBIT_CARD', label: 'Débito' },
+  { id: 'CREDIT_CARD', label: 'Crédito' },
   { id: 'BANK_TRANSFER', label: 'Transferencia' }
 ]
 
@@ -28,14 +28,18 @@ const terminals: string[] = [
   'Terminal A - OCA'
 ]
 
-export function CheckoutPayment ({ idx, payment: { id, amountPaid } }: Props) {
+export function CheckoutPayment ({ idx, payment: { id, amountPaid, paymentMethod, currency } }: Props) {
   const updatePayment = useNewSaleStore((state) => state.updatePayment)
   const deletePayment = useNewSaleStore((state) => state.deletePayment)
   const rest = useNewSaleStore((state) => state.rest)
   const [amount, setAmount] = useState<string>()
-  const [needsAPos, setNeedsAPos] = useState(false)
+  // const [needsAPos, setNeedsAPos] = useState(false)
   const currencyRef = useRef<HTMLSelectElement>(null)
   const amountRef = useRef<HTMLInputElement>(null)
+
+  const needsAPos =
+    paymentMethod === 'DEBIT_CARD' ||
+    paymentMethod === 'CREDIT_CARD'
 
   function handleFillRest () {
     if (rest >= 0) return
@@ -73,9 +77,8 @@ export function CheckoutPayment ({ idx, payment: { id, amountPaid } }: Props) {
   }
 
   function handleChangeMethod (option: SelectOption) {
-    setNeedsAPos(option.id === 'DEBIT' || option.id === 'CREDIT')
+    updatePayment(id, { paymentMethod: option.id })
   }
-
   function handleChangeCurrency (option: SelectOption) {
     if (!amountRef.current) return
 
@@ -104,12 +107,14 @@ export function CheckoutPayment ({ idx, payment: { id, amountPaid } }: Props) {
       <div class='flex items-center gap-2'>
         <Select
           options={paymentOptions}
+          defaultValue={paymentMethod}
           class='select-sm w-60 text-base-content [&_option]:text-base-content/70 [&_option]:shr:text-base-content [&_option:checked]:text-base-content [&_option:checked]:font-semibold'
           onChange={handleChangeMethod}
         />
         <Select
           selectRef={currencyRef}
           options={CURRENCIES as unknown as string[]}
+          defaultValue={currency}
           class='select-sm w-32 text-base-content [&_option]:text-base-content/70 [&_option]:shr:text-base-content [&_option:checked]:text-base-content [&_option:checked]:font-semibold'
           onChange={handleChangeCurrency}
         />

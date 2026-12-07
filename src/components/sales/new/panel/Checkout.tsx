@@ -11,7 +11,7 @@ export function Checkout () {
         color='primary'
         width='block'
         tabIndex={0}
-        disabled={listedItems.length === 0}
+        disabled={!listedItems.some((item) => item.enabled)}
         onClick={openCheckoutModal}
       >
         Cobrar

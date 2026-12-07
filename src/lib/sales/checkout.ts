@@ -3,22 +3,16 @@ import { createSale } from '../api'
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import { convertToCurrency, getExchangeRate } from '../currencies'
 import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
-import { calculatePaymentsTotal } from './newSaleUtils'
+import { calculatePaymentsTotal, calculateSaleSummary } from './newSaleUtils'
+import { toMinorUnits } from '@/utils/currencies'
 
 export async function checkout () {
   const {
     documentType,
     saleType, 
     currency,
-    subtotal,
-    totalDiscount = 0,
     generalDiscount = 0,
-    generalDiscountAmount = 0,
     generalDiscountType,
-    total,
-    taxableNet,
-    exemptNet,
-    ivaAmount,
     listedItems,
     payments
   } = useNewSaleStore.getState()
@@ -35,16 +29,24 @@ export async function checkout () {
   const totalPayments = calculatePaymentsTotal(payloadPayments)
   const exchangeRate = getExchangeRate()!
 
-  if (!documentType || !saleType || !currency || !subtotal || totalPayments < Number(total)) {
+  if (!documentType || !saleType || !currency) {
     throw new Error('Faltan datos importantes para completar la venta')
   }
 
-  function toSaleCurrency (amount: string | number) {
-    return Math.round(
-      convertToCurrency(Number(amount), DEFAULT_CURRENCY, currency)
-    )
+  const summary = calculateSaleSummary(listedItems, generalDiscount, generalDiscountType, currency)
+
+  if (!summary.isGeneralDiscountValid) {
+    throw new Error('El descuento general no es válido')
   }
-  
+
+  const totalInUYU = Math.round(
+    convertToCurrency(summary.total, currency, DEFAULT_CURRENCY)
+  )
+
+  if (summary.subtotal <= 0 || totalPayments < totalInUYU) {
+    throw new Error('Importes insuficientes para completar la venta')
+  }
+
   const payload: SalePayload = {
     documentType,
     saleType, 
@@ -56,38 +58,39 @@ export async function checkout () {
     // cashierId: user?.id || 'default_cashier', 
     cashierId: 'default_cashier', 
     clientId: null,
-    
-    subtotal: toSaleCurrency(subtotal),
-    totalDiscount: toSaleCurrency(totalDiscount),
-    generalDiscount: toSaleCurrency(generalDiscount),
+
+    subtotal: summary.subtotal,
+    totalDiscount: summary.totalDiscount,
+
+    generalDiscount: generalDiscountType === '%'
+      ? generalDiscount
+      : toMinorUnits(generalDiscount),
+
     generalDiscountType,
-    generalDiscountAmount: toSaleCurrency(generalDiscountAmount),
-    total: toSaleCurrency(total),
-    taxableNet: toSaleCurrency(taxableNet),
-    exemptNet: toSaleCurrency(exemptNet),
-    ivaAmount: toSaleCurrency(ivaAmount),
+    generalDiscountAmount: summary.generalDiscountAmount,
+
+    total: summary.total,
+    taxableNet: summary.taxableNet,
+    exemptNet: summary.exemptNet,
+    ivaAmount: summary.ivaAmount,
     
-    details: listedItems.map((item) => ({
-      productId: item.product.id,
-      quantity: item.quantity,
-      unitPriceAtMoment: Math.round(Number(item.unitPriceAtMoment)),
-      ivaRate: item.ivaRate,
-      discount: item.discount,
-      discountType: item.discountType,
-      currency: item.product.saleCurrency,
-      snapshot: JSON.stringify(item.product)
-    })),
+    details: listedItems
+      .filter((item) => item.enabled)
+      .map((item) => ({
+        productId: item.product.id,
+        quantity: item.quantity,
+        unitPriceAtMoment: Math.round(Number(item.unitPriceAtMoment)),
+        ivaRate: item.ivaRate,
+        discount: item.discount,
+        discountType: item.discountType,
+        currency: item.product.saleCurrency,
+        snapshot: JSON.stringify(item.product)
+      })),
     
     payments: payloadPayments
   }
   
   console.log(payload)
-  return
   
-  try {
-    await createSale(payload)
-    // reiniciar la store, por ejemplo (aunque si solo guardas y no quieres salir no debería)
-  } catch (err) {
-    console.error('Error al guardar:', err)
-  }
+  await createSale(payload)
 }
