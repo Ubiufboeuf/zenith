@@ -22,6 +22,7 @@
     "seo",
     "dashboard",
     "currencies",
-    "ui"
+    "ui",
+    "linter"
   ]
 }
