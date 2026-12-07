@@ -4,6 +4,7 @@ import Sidebar from '@/components/ui/sidebar/Sidebar.astro'
 import Header from '@/components/ui/header/Header.astro'
 import { TabBar } from '@/components/ui/tabBar/TabBar'
 import { MobileSearchBar } from '@/components/ui/mobile/MobileSearchBar'
+import { themes } from '@/components/ui/Themes'
 
 interface Props {
 	title?: string
@@ -13,9 +14,13 @@ interface Props {
 	sidebar?: boolean
 }
 
-const { title, scrollbarGutter = 'auto', class: className = '', containerClass = '', sidebar = true } = Astro.props
+const { title, scrollbarGutter = 'auto', class: className = 'flex flex-col', containerClass = '', sidebar = true } = Astro.props
 const currentPath = Astro.url.pathname
 
+const savedTheme = Astro.cookies.get('_znt-thm')?.value
+const theme = savedTheme && themes.includes(savedTheme)
+  ? savedTheme
+  : 'dark'
 
 // #region - detectDeviceType
 const deviceCode = Astro.cookies.get('_znt-dvctp')?.value
@@ -39,10 +44,11 @@ const imageURL = "https://zenith-delta-dusky.vercel.app/preview.webp";
 ---
 
 <html
-	lang='es'
-	style={`scrollbar-gutter: ${scrollbarGutter}`}
-	data-sidebar={sidebar ? 'true' : 'false'}
-	data-device-type={deviceType}
+  lang='es'
+  class='overflow-hidden'
+  data-sidebar={sidebar ? 'true' : 'false'}
+  data-device-type={deviceType}
+  data-theme={theme}
 >
 	<head>
 		<meta charset='utf-8' />
@@ -96,15 +102,16 @@ const imageURL = "https://zenith-delta-dusky.vercel.app/preview.webp";
       }
     </script>
 	</head>
-	<body class='flex flex-col'>
-		<Sidebar />
-		<div class={`${containerClass} w-full h-full mobile:flex-1 mobile:min-h-0 sidebar:md:pl-sidebar bg-base-200`}>
-			<Header />
-			<MobileSearchBar client:load />
-			<main class={`${className} flex flex-col w-full h-[calc(100%-64px)] mobile:h-full min-h-fit mx-auto`}>
-				<slot />
-			</main>
-		</div>
-		<TabBar currentPath={currentPath} client:load />
-	</body>
+  <body class='flex flex-col overflow-y-auto bg-base-200' style={`scrollbar-gutter: ${scrollbarGutter === 'both' ? 'stable both-edges' : scrollbarGutter}`}>
+    <Header />
+    <div class={`relative flex flex-1 min-w-0 ${containerClass || 'min-h-0'}`}>
+      { deviceType === 'desktop' && <Sidebar initialTheme={theme} /> }
+      <div class='flex flex-col flex-1 min-w-0 min-h-0 sidebar:md:ml-sidebar'>
+        <main class={`${className} flex-1 w-full min-h-0 min-w-0 mx-auto`}>
+          <slot />
+        </main>
+      </div>
+    </div>
+    <TabBar currentPath={currentPath} client:load />
+  </body>
 </html>

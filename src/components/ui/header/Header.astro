@@ -8,9 +8,14 @@ import { IconMenu } from '../Icons'
 import { GlobalSearch } from './GlobalSearch'
 ---
 
-<header class='mobile:hidden z-20 sticky top-0 right-0 h-16 w-full px-4 flex items-center justify-between border-b border-base-content/20 bg-base-100'>
+<header class='mobile:hidden sticky top-0 z-30 h-16 w-full shrink-0 px-4 flex items-center justify-between border-b border-base-content/20 bg-base-100'>
   <div class='w-fit flex items-center gap-2'>
-    <Button id='sidebar-button' fill='ghost' shape='square' class='sidebar:md:hidden'>
+    <Button
+      id='sidebar-button'
+      fill='ghost'
+      shape='square'
+      class='sidebar:md:hidden'
+    >
       <Icon class='size-4'>
         <IconMenu />
       </Icon>
@@ -25,18 +30,23 @@ import { GlobalSearch } from './GlobalSearch'
 </header>
 
 <script>
-  const button = document.querySelector('#sidebar-button')
-  const sidebarCheckbox = document.querySelector('#sidebar-checkbox') as HTMLInputElement
-  
-  let lastCheckboxValue: boolean | null = null
+  const button = document.getElementById('sidebar-button')
+  const checkbox = document.getElementById('sidebar-checkbox')
+  const closeButton = document.getElementById('close-sidebar')
 
-  button?.addEventListener('click', () => {
-    if (lastCheckboxValue === null || lastCheckboxValue !== sidebarCheckbox.checked) {
-      lastCheckboxValue = sidebarCheckbox.checked
-    }
+  if (checkbox instanceof HTMLInputElement) {
+    button?.addEventListener('click', () => {
+      checkbox.checked = !checkbox.checked
+    })
 
-    const newValue = !lastCheckboxValue
+    closeButton?.addEventListener('click', () => {
+      checkbox.checked = false
+    })
 
-    sidebarCheckbox.checked = newValue
-  })
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        checkbox.checked = false
+      }
+    })
+  }
 </script>

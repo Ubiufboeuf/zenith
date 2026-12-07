@@ -12,7 +12,7 @@ export function SearchSection ({ id, class: className = '', placeholder, onSearc
   const inputRef = useRef<HTMLInputElement>(null)
   
   return (
-    <section class={`${className} w-full h-fit flex flex-row items-center gap-2 p-3 card border border-base-content/20 bg-base-100`}>
+    <section class={`${className} w-full h-fit flex flex-row shrink-0 items-center gap-2 p-3 card border border-base-content/20 bg-base-100`}>
       <div class='relative h-full w-full input transition-colors'>
         <Icon class='size-4 stroke-2 text-base-content opacity-50'>
           <IconSearch />

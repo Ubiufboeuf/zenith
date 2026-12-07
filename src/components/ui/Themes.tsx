@@ -22,13 +22,14 @@ interface Props {
 
 export function Themes ({ initialTheme, class: className = '', btnClass = '' }: Props) {
   const [isThemesOpen, setIsThemesOpen] = useState(false)
-  const currentTheme = useUIStore((state) => state.currentTheme)
+  const currentTheme = useUIStore((state) => state.currentTheme) ?? initialTheme
   const setCurrentTheme = useUIStore((state) => state.setCurrentTheme)
   
   function changeTheme (event: TargetedInputEvent<HTMLInputElement>) {
-    const value = event?.currentTarget.value
-    if (!value) return
+    const value = event.currentTarget.value
+    if (!themes.includes(value)) return
 
+    document.documentElement.dataset.theme = value
     cookieStore.set('_znt-thm', value)
     setCurrentTheme(value)
   }
@@ -48,10 +49,10 @@ export function Themes ({ initialTheme, class: className = '', btnClass = '' }: 
               type='radio'
               name='theme'
               value={theme}
-              class='theme-controller btn btn-block btn-sm btn-ghost justify-start'
+              class='btn btn-block btn-sm btn-ghost justify-start'
               aria-label={capitalize(theme)}
               onInput={changeTheme}
-              defaultChecked={initialTheme === theme}
+              checked={currentTheme === theme}
             />
           </label>
         )) }

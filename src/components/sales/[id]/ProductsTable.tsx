@@ -108,7 +108,7 @@ export function ProductsTable ({ saleDetails }: Props) {
     loadSaleDetails(saleDetails)
   }, [saleDetails])
   
-  return <div class='relative w-full flex-1 overflow-hidden'>
+  return <div class='relative w-full flex-1 min-h-0 min-w-0 overflow-hidden'>
     <div
       class={`${isLoadingProducts ? '' : 'hide'} absolute z-10 h-full w-full flex items-center justify-center flex-1 rounded-lg border border-base-content/20 bg-base-300 transition-all duration-300 transition-discrete opacity-100 [.hide]:opacity-0`}
       hidden={!isLoadingProducts}

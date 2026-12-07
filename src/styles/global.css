@@ -70,13 +70,13 @@
   font-family: Inter, system-ui;
 }
 
-:root:has(input.theme-controller[value='light']:checked),
-:root:has(input.theme-controller[value='autumn']:checked) {
+:root[data-theme='light'],
+:root[data-theme='autumn'] {
   color-scheme: light;
 }
 
-:root:has(input.theme-controller[value='dark']:checked),
-:root:has(input.theme-controller[value='sunset']:checked) {
+:root[data-theme='dark'],
+:root[data-theme='sunset'] {
   color-scheme: dark;
 }
 
