@@ -11,7 +11,22 @@ import stylistic from '@stylistic/eslint-plugin'
 export default defineConfig([
   { files: ['**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'], plugins: { js }, extends: ['js/recommended'], languageOptions: { globals: globals.browser } },
   tseslint.configs.recommended,
-  pluginReact.configs.flat.recommended,
+  {
+    ...pluginReact.configs.flat.recommended,
+    files: ['**/*.{jsx,tsx}'],
+    settings: {
+      react: {
+        version: '18.3'
+      }
+    },
+    rules: {
+      ...pluginReact.configs.flat.recommended.rules,
+      'react/react-in-jsx-scope': 'off',
+      'react/no-unknown-property': ['error', {
+        ignore: ['class']
+      }]
+    }
+  },
   { files: ['**/*.json'], plugins: { json }, language: 'json/json', extends: ['json/recommended'] },
   { files: ['**/*.md'], plugins: { markdown }, language: 'markdown/gfm', extends: ['markdown/recommended'] },
   { files: ['**/*.css'], plugins: { css }, language: 'css/css', extends: ['css/recommended'] },
@@ -20,7 +35,6 @@ export default defineConfig([
       '@stylistic': stylistic
     },
     rules: {
-      'react/react-in-jsx-scope': 'off',
       'no-empty-pattern': 'off',
       '@stylistic/quotes': ['error', 'single'],
       '@stylistic/jsx-quotes': ['error', 'prefer-single'],
@@ -29,7 +43,7 @@ export default defineConfig([
       '@stylistic/eol-last': ['error', 'always'],
       '@typescript-eslint/consistent-type-imports': 'error',
       'space-before-function-paren': ['error', 'always'],
-      'react/no-unknown-property': ['error', { ignore: ['class'] }]
-    }
+    },
+    files: ['**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
   }
 ])
