@@ -27,7 +27,7 @@ const columns: TableColumn<Sale>[] = [
           href={`/sales/${id}`}
           class='link link-hover font-semibold line-clamp-2 wrap-anywhere text-base-content'
         >
-          {documentNumber}
+          {documentNumber ?? 'Sin numerar'}
         </a>
       </div>
     )

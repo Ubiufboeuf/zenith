@@ -19,9 +19,10 @@ export function Discount ({ id }: ListedItem) {
   return (
     <input
       type='number'
-      class='input input-xs w-16 text-base-content'
+      class='input input-xs w-20 text-base-content'
       min='0'
       max='100'
+      step='1'
       placeholder='0%'
       value={discount}
       onInput={updateDiscount}

@@ -1,32 +1,50 @@
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import type { ListedItem } from '../ListView'
 import type { TargetedInputEvent } from 'preact'
-import { useEffect, useState } from 'preact/hooks'
-import { limit } from '@/lib/utils'
+import { useEffect, useRef, useState } from 'preact/hooks'
 
-export function Quantity ({ id, quantity: initialQuantity }: ListedItem) {
-  const setListedItemPrice = useNewSaleStore((state) => state.updateListedItem)
-  const [quantity, setQuantity] = useState<number>(initialQuantity)
-  
-  function updateQuantity (event: TargetedInputEvent<HTMLInputElement>) {
-    const { value } = event.currentTarget
-    const quantityValue = limit(0, Number(value))
+export function Quantity ({ id, quantity }: ListedItem) {
+  const updateListedItem = useNewSaleStore((state) => state.updateListedItem)
 
-    setQuantity(quantityValue)
-    setListedItemPrice(id, { quantity: quantityValue ?? 0 })
-  }
+  const [draft, setDraft] = useState(String(quantity))
+  const isEditing = useRef(false)
 
   useEffect(() => {
-    setQuantity(initialQuantity)
-  }, [initialQuantity])
-  
+    if (!isEditing.current) {
+      setDraft(String(quantity))
+    }
+  }, [quantity])
+
+  function handleInput (event: TargetedInputEvent<HTMLInputElement>) {
+    const { value, valueAsNumber } = event.currentTarget
+
+    setDraft(value)
+
+    const nextQuantity = Number.isFinite(valueAsNumber)
+      ? Math.max(0, valueAsNumber)
+      : 0
+
+    updateListedItem(id, { quantity: nextQuantity })
+  }
+
   return (
     <input
       type='number'
-      class='input input-xs w-full'
-      value={quantity}
-      min='0'
-      onInput={updateQuantity}
+      class='input input-xs w-20'
+      value={draft}
+      min={0}
+      step='any'
+      onFocus={() => isEditing.current = true}
+      onInput={handleInput}
+      onBlur={() => {
+        isEditing.current = false
+
+        const current = useNewSaleStore
+          .getState()
+          .getListedItem(id)
+
+        setDraft(String(current?.quantity ?? quantity))
+      }}
     />
   )
 }

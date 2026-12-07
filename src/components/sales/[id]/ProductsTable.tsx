@@ -57,6 +57,35 @@ const columns: TableColumn<SaleDetail>[] = [
     width: 'minmax(96px, 0.1fr)',
     align: 'center',
     render: ({ quantity }) => <span class='badge badge-soft'>{quantity}</span>
+  },
+  {
+    key: 'discount',
+    header: 'Descuento',
+    width: 'minmax(100px, 0.1fr)',
+    align: 'end',
+    render: ({ discount }) => (
+      <span class='text-secondary'>
+        {discount > 0 ? `${discount}%` : '—'}
+      </span>
+    )
+  },
+  {
+    key: 'iva',
+    header: 'IVA',
+    width: '80px',
+    align: 'center',
+    render: ({ ivaRate }) => `${ivaRate}%`
+  },
+  {
+    key: 'total',
+    header: 'Importe',
+    width: 'minmax(144px, 1fr)',
+    align: 'end',
+    render: ({ quantity, unitPriceAtMoment, discount, currency }) => {
+      const total = quantity * unitPriceAtMoment * (1 - discount / 100)
+
+      return <strong>{formatCurrency(total, currency)}</strong>
+    }
   }
 ]
 

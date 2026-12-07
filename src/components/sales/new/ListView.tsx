@@ -27,17 +27,18 @@ import { DEFAULT_DISCOUNT_TYPE } from '@/constants/currencyConstants'
 export interface ListedItem extends Omit<SaleDetail, 'saleId' | 'currency' | 'snapshot'> {
   product: ProductWithCodes
   enabled: boolean
+  discountType: '%'
 }
 
 const columns: TableColumn<ListedItem>[] = [
-  { key: 'delete', header: '', width: '64px', align: 'center', class: 'p-0!', render: DeleteProduct },
-  { key: 'product', header: 'Producto', width: 'minmax(240px, 1fr)', class: 'pl-0!', headerClass: 'pl-0!', render: ProductInfo },
-  { key: 'count', header: 'Cantidad', width: 'min-content', render: Quantity },
-  { key: 'salePrice', header: 'Precio unitario', width: 'max-content', render: UnitPrice },
-  { key: 'iva', header: 'IVA', width: 'min-content', render: IvaRate },
-  { key: 'discount', header: 'Descuento', width: 'min-content', render: Discount },
-  { key: 'price', header: 'Importe', width: 'minmax(auto,200px)', render: LineTotal },
-  { key: 'checkbox', header: '', width: '64px', align: 'center', class: 'p-0!', render: ToggleItem }
+  { key: 'delete', header: '', width: '64px', align: 'center', class: 'p-0!', render: (item) => <DeleteProduct {...item} /> },
+  { key: 'product', header: 'Producto', width: 'minmax(240px, 1fr)', class: 'pl-0!', headerClass: 'pl-0!', render: (item) => <ProductInfo {...item} /> },
+  { key: 'count', header: 'Cantidad', width: '96px', render: (item) => <Quantity {...item} /> },
+  { key: 'salePrice', header: 'Precio unitario', width: 'max-content', render: (item) => <UnitPrice {...item} /> },
+  { key: 'iva', header: 'IVA', width: 'min-content', render: (item) => <IvaRate {...item} /> },
+  { key: 'discount', header: 'Descuento', width: '96px', render: (item) => <Discount {...item} /> },
+  { key: 'price', header: 'Importe', width: 'minmax(auto,200px)', render: (item) => <LineTotal {...item} /> },
+  { key: 'checkbox', header: '', width: '64px', align: 'center', class: 'p-0!', render: (item) => <ToggleItem {...item} /> }
 ]
 
 export function ListView () {

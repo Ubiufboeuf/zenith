@@ -26,8 +26,8 @@ export interface Sale {
   paymentStatus: PaymentStatus
   documentType: DocumentType
   saleType: SaleType
-  documentSerie: string
-  documentNumber: string
+  documentSerie: string | null
+  documentNumber: string | null
   clientId: string | null
   userId: string | null
 }
@@ -40,7 +40,6 @@ export interface SaleDetail {
   unitPriceAtMoment: number
   currency: Currency
   discount: number
-  discountType: DiscountType
   ivaRate: number
   snapshot: ProductWithCodes
 }
@@ -93,8 +92,13 @@ export interface SalePayload {
   exemptNet: number
   ivaAmount: number
   
-  details: (Omit<SaleDetail, 'id' | 'saleId' | 'snapshot'> & { snapshot: string })[]
-  
+  details: (
+    Omit<SaleDetail, 'id' | 'saleId' | 'snapshot'> & {
+      snapshot: string
+      discountType: '%'
+    }
+  )[]
+    
   payments: (Omit<Payment, 'id'> & {
     reference?: string // Para guardar el número del voucher
   })[]
