@@ -49,7 +49,7 @@ export function calculateSaleSummary (listedItems: ListedItem[], generalDiscount
   let exemptNetSum = 0
 
   for (const item of listedItems) {
-    if (!item.enabled || item.unitPriceAtMoment === 0) continue
+    if (!item.enabled) continue
 
     const itemCurrency = item.product.saleCurrency
 

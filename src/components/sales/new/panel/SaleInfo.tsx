@@ -1,5 +1,5 @@
 import { Select, type SelectOption } from '@/components/ui/Select'
-import { CURRENCIES } from '@/constants/currencyConstants'
+import { CURRENCIES, DEFAULT_CURRENCY } from '@/constants/currencyConstants'
 import { mockedCashiers } from '@/mocks/cashiers'
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import type { Currency } from '@/types/currencyTypes'
@@ -57,6 +57,7 @@ export function SaleInfo () {
         />
         <Select
           options={currencyOptions}
+          defaultValue={DEFAULT_CURRENCY}
           class='w-32 text-base-content [&_option]:text-base-content/70 [&_option]:shr:text-base-content [&_option:checked]:text-base-content [&_option:checked]:font-semibold'
           onChange={(option) => setCurrency(option.id as Currency)}
         />

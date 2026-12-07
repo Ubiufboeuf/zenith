@@ -1,5 +1,5 @@
 import type { ListedItem } from '@/components/sales/new/ListView'
-import { CURRENCIES, DEFAULT_DISCOUNT_TYPE } from '@/constants/currencyConstants'
+import { DEFAULT_CURRENCY, DEFAULT_DISCOUNT_TYPE } from '@/constants/currencyConstants'
 import { DOCUMENT_TYPE, SALE_TYPE } from '@/constants/saleConstants'
 import type { Currency, DiscountType } from '@/types/currencyTypes'
 import type { ProductWithCodes } from '@/types/products/productTypes'
@@ -84,7 +84,7 @@ export const useNewSaleStore = create<NewSaleStore>((set, get) => ({
   total: 0,
   setTotal: (total) => set({ total }),
 
-  payments: [{ id: 'initial', paymentMethod: 'CASH', amountPaid: 0, currency: 'UYU' }],
+  payments: [{ id: 'initial', paymentMethod: 'CASH', amountPaid: 0, currency: DEFAULT_CURRENCY }],
   setPayments: (payments) => set({ payments }),
   addPayment: (payment) => set(({ payments }) => ({ payments: [...payments, payment] })),
   deletePayment: (id) => set(({ payments }) => ({ payments: payments.filter((p) => p.id !== id) })),
@@ -107,7 +107,7 @@ export const useNewSaleStore = create<NewSaleStore>((set, get) => ({
   setDocumentType: (documentType) => set({ documentType }),
   saleType: SALE_TYPE.IMMEDIATE,
   setSaleType: (saleType) => set({ saleType }),
-  currency: CURRENCIES[0],
+  currency: DEFAULT_CURRENCY,
   setCurrency: (currency) => set({ currency }),
   subtotal: '0',
   setSubtotal: (subtotal) => set({ subtotal }),

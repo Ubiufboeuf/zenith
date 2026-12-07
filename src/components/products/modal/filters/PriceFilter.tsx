@@ -1,6 +1,5 @@
 import { Select } from '@/components/ui/Select'
-
-const currencies = ['UYU', 'USD', 'EUR']
+import { CURRENCIES } from '@/constants/currencyConstants'
 
 export function PriceFilter () {
   return (
@@ -23,7 +22,7 @@ export function PriceFilter () {
         />
         <output class='text-xs font-semibold text-base-content/50'>$ 100</output>
       </label>
-      <Select options={currencies} class='select-sm' />
+      <Select options={[...CURRENCIES]} class='select-sm' />
     </div>
   )
 }

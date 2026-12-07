@@ -6,11 +6,12 @@ import type { TargetedMouseEvent } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { CheckoutPayment } from './checkout/CheckoutPayment'
 import { v4 } from 'uuid'
-import { getAmountToDisplayFromUYU } from '@/lib/currencies'
+import { getAmountToDisplayFromDefaultCurrency } from '@/lib/currencies'
 import { SaveSale } from './checkout/SaveSale'
 import { calculatePaymentsTotal } from '@/lib/sales/newSaleUtils'
 import { checkout } from '@/lib/sales/checkout'
 import { SaleResultUnknownError } from '@/lib/api'
+import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
 
 type SaveStatus = 'idle' | 'loading' | 'success' | 'uncertain'
 
@@ -33,11 +34,11 @@ export function CheckoutModal () {
 
   const paymentsAmount = calculatePaymentsTotal(payments)
   const rest = paymentsAmount - Number(total)
-  const notEnoughPayments = paymentsAmount <= 0 || rest < 0
+  const notEnoughPayments = rest < 0
 
-  const displayTotal = getAmountToDisplayFromUYU(total, saleCurrency)
-  const displayPaymentsAmount = getAmountToDisplayFromUYU(paymentsAmount, saleCurrency)
-  const displayRest = getAmountToDisplayFromUYU(Math.abs(rest), saleCurrency)
+  const displayTotal = getAmountToDisplayFromDefaultCurrency(total, saleCurrency)
+  const displayPaymentsAmount = getAmountToDisplayFromDefaultCurrency(paymentsAmount, saleCurrency)
+  const displayRest = getAmountToDisplayFromDefaultCurrency(Math.abs(rest), saleCurrency)
 
   const isLocked = saveStatus !== 'idle'
 
@@ -65,7 +66,7 @@ export function CheckoutModal () {
     addPayment({
       id: v4(),
       amountPaid: 0,
-      currency: 'UYU',
+      currency: DEFAULT_CURRENCY,
       paymentMethod: 'CASH'
     })
   }

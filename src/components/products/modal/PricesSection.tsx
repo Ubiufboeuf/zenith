@@ -2,8 +2,7 @@ import { Icon } from '@/components/ui/Icon'
 import { IconDollar } from '@/components/ui/Icons'
 import { NumberInput } from '@/components/ui/input/NumberInput'
 import { Select } from '@/components/ui/Select'
-
-const CURRENCIES = ['UYU', 'USD', 'EUR']
+import { CURRENCIES } from '@/constants/currencyConstants'
 
 export function PricesSection () {
   return (
@@ -37,7 +36,7 @@ export function PricesSection () {
             <span class='text-xs text-base-content/50 font-semibold'>Moneda</span>
             <Select
               class='select-sm w-full'
-              options={CURRENCIES}
+              options={[...CURRENCIES]}
             />
           </label>
         </div>
@@ -65,7 +64,7 @@ export function PricesSection () {
             <span class='text-xs text-base-content/50 font-semibold'>Moneda</span>
             <Select
               class='select-sm w-full'
-              options={CURRENCIES}
+              options={[...CURRENCIES]}
             />
           </label>
         </div>

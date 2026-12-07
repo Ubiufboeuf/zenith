@@ -27,24 +27,31 @@ export async function checkout () {
     }))
 
   const totalPayments = calculatePaymentsTotal(payloadPayments)
-  const exchangeRate = getExchangeRate()!
 
   if (!documentType || !saleType || !currency) {
     throw new Error('Faltan datos importantes para completar la venta')
   }
 
-  const summary = calculateSaleSummary(listedItems, generalDiscount, generalDiscountType, currency)
+  const exchangeRate = getExchangeRate(currency)
+  if (exchangeRate === undefined) {
+    throw new Error('No se encontró la cotización de la moneda')
+  }
 
+  if (listedItems.some((item) => item.enabled && !Number.isInteger(item.discount))) {
+    throw new Error('Los descuentos individuales deben ser porcentajes enteros')
+  }
+
+  const summary = calculateSaleSummary(listedItems, generalDiscount, generalDiscountType, currency)
   if (!summary.isGeneralDiscountValid) {
     throw new Error('El descuento general no es válido')
   }
 
-  const totalInUYU = Math.round(
+  const totalInDefaultCurrency = Math.round(
     convertToCurrency(summary.total, currency, DEFAULT_CURRENCY)
   )
 
-  if (summary.subtotal <= 0 || totalPayments < totalInUYU) {
-    throw new Error('Importes insuficientes para completar la venta')
+  if (totalPayments < totalInDefaultCurrency) {
+    throw new Error('Pagos insuficientes para completar la venta')
   }
 
   const payload: SalePayload = {

@@ -3,7 +3,7 @@ import { useNewSaleStore } from '@/stores/newSaleStore'
 import { useEffect, useState } from 'preact/hooks'
 import type { ListedItem } from '../ListView'
 import { calculateSaleSummary } from '@/lib/sales/newSaleUtils'
-import { convertToCurrency, getAmountToDisplayFromUYU } from '@/lib/currencies'
+import { convertToCurrency, getAmountToDisplayFromDefaultCurrency } from '@/lib/currencies'
 import type { TargetedInputEvent } from 'preact'
 import { DEFAULT_CURRENCY, DISCOUNT_TYPES } from '@/constants/currencyConstants'
 import type { DiscountType } from '@/types/currencyTypes'
@@ -35,12 +35,12 @@ export function SaleSummary () {
   const setTotal = useNewSaleStore((state) => state.setTotal)
   const saleCurrency = useNewSaleStore((state) => state.currency)
 
-  const displayTotal = getAmountToDisplayFromUYU(total, saleCurrency, 2, 2)
-  const displaySubtotal = getAmountToDisplayFromUYU(subtotal, saleCurrency, 2, 2)
-  const displayTotalDiscount = getAmountToDisplayFromUYU(localTotalDiscount, saleCurrency, 2, 2)
-  const displayTaxableNet = getAmountToDisplayFromUYU(taxableNet, saleCurrency, 2, 2)
-  const displayExemptNet = getAmountToDisplayFromUYU(exemptNet, saleCurrency, 2, 2)
-  const displayIvaAmount = getAmountToDisplayFromUYU(ivaAmount, saleCurrency, 2, 2)
+  const displayTotal = getAmountToDisplayFromDefaultCurrency(total, saleCurrency, 2, 2)
+  const displaySubtotal = getAmountToDisplayFromDefaultCurrency(subtotal, saleCurrency, 2, 2)
+  const displayTotalDiscount = getAmountToDisplayFromDefaultCurrency(localTotalDiscount, saleCurrency, 2, 2)
+  const displayTaxableNet = getAmountToDisplayFromDefaultCurrency(taxableNet, saleCurrency, 2, 2)
+  const displayExemptNet = getAmountToDisplayFromDefaultCurrency(exemptNet, saleCurrency, 2, 2)
+  const displayIvaAmount = getAmountToDisplayFromDefaultCurrency(ivaAmount, saleCurrency, 2, 2)
 
   function updateSummary (listedItems: ListedItem[]) {
     const currency = saleCurrency ?? DEFAULT_CURRENCY
@@ -52,21 +52,21 @@ export function SaleSummary () {
       currency
     )
 
-    function toUYU (amount: number) {
+    function toDefaultCurrency (amount: number) {
       return Math.round(
         convertToCurrency(amount, currency, DEFAULT_CURRENCY)
       )
     }
 
-    setSubtotal(toUYU(summary.subtotal))
+    setSubtotal(toDefaultCurrency(summary.subtotal))
     setGeneralDiscount(localGeneralDiscount)
-    setGeneralDiscountAmount(toUYU(summary.generalDiscountAmount))
-    setLocalTotalDiscount(toUYU(summary.totalDiscount))
-    setTotalDiscount(toUYU(summary.totalDiscount))
-    setTaxableNet(toUYU(summary.taxableNet))
-    setExemptNet(toUYU(summary.exemptNet))
-    setIvaAmount(toUYU(summary.ivaAmount))
-    setTotal(toUYU(summary.total))
+    setGeneralDiscountAmount(toDefaultCurrency(summary.generalDiscountAmount))
+    setLocalTotalDiscount(toDefaultCurrency(summary.totalDiscount))
+    setTotalDiscount(toDefaultCurrency(summary.totalDiscount))
+    setTaxableNet(toDefaultCurrency(summary.taxableNet))
+    setExemptNet(toDefaultCurrency(summary.exemptNet))
+    setIvaAmount(toDefaultCurrency(summary.ivaAmount))
+    setTotal(toDefaultCurrency(summary.total))
   }
 
   function handleInput (event: TargetedInputEvent<HTMLInputElement>) {
