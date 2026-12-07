@@ -22,12 +22,14 @@ const columns: TableColumn<ProductWithCodes>[] = [
   {
     key: 'category',
     header: 'Categoría',
-    width: 'minmax(120px, 0.125fr)'
+    width: 'minmax(120px, 0.125fr)',
+    render: ({ category }) => <span title={category} class='w-full line-clamp-1 text-ellipsis'>{category}</span>
   },
   {
     key: 'brand',
     header: 'Marca',
-    width: 'minmax(120px, 0.125fr)'
+    width: 'minmax(120px, 0.125fr)',
+    render: ({ brand }) => <span title={brand} class='w-full line-clamp-1 text-ellipsis'>{brand}</span>
   },
   {
     key: 'code',

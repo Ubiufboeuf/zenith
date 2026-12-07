@@ -5,7 +5,7 @@ export function SaleView () {
   const saleDetails = useSaleStore((state) => state.saleDetails)
 
   return (
-    <section class='h-full w-full flex flex-col gap-2 flex-1 p-4'>
+    <section class='h-full overflow-auto flex flex-col gap-2 flex-1 p-4'>
       <ProductsTable saleDetails={saleDetails} />
     </section>
   )

@@ -9,7 +9,7 @@ export function Table<T> ({ id: tableId, data, columns, getRowKey, class: classN
       id={tableId}
       class={`${className} ${Footer ? 'f' : ''} relative [.f]:grid grid-rows-[1fr_auto]`}
     >
-      <div class='h-full w-full overflow-auto bg-inherit'>
+      <div class='h-full w-full overflow-auto scrollbar-gutter-stable bg-inherit'>
         <div
           class='h-fit w-full min-w-fit grid [&_.cell]:not-[.last-row]:border-b [&_.cell]:border-b-base-content/10 bg-inherit'
           style={{ gridTemplateColumns: cols }}

@@ -19,7 +19,7 @@ const columns: TableColumn<Sale>[] = [
   {
     key: 'id',
     header: 'Comprobante',
-    width: '1fr',
+    width: 'minmax(max-content, 1fr)',
     render: ({ id, documentNumber }) => (
       <div class='flex items-center gap-1'>
         #
@@ -35,7 +35,7 @@ const columns: TableColumn<Sale>[] = [
   {
     key: 'documentType',
     header: 'Tipo',
-    width: '1fr',
+    width: 'minmax(max-content, 1fr)',
     class: 'w-fit flex justify-center',
     render: ({ documentType, saleType }) => {
       const label = getSaleDocumentLabel(documentType, saleType)
@@ -46,7 +46,7 @@ const columns: TableColumn<Sale>[] = [
   {
     key: 'createdAt',
     header: 'Fecha',
-    width: '1fr',
+    width: 'minmax(max-content, 1fr)',
     render: ({ createdAt }) => formatDate(createdAt)
   },
   {
