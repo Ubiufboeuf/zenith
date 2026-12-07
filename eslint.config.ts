@@ -42,8 +42,8 @@ export default defineConfig([
       'comma-dangle': ['error', 'never'],
       '@stylistic/eol-last': ['error', 'always'],
       '@typescript-eslint/consistent-type-imports': 'error',
-      'space-before-function-paren': ['error', 'always'],
+      'space-before-function-paren': ['error', 'always']
     },
-    files: ['**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
+    files: ['**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}']
   }
 ])
