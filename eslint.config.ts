@@ -45,5 +45,11 @@ export default defineConfig([
       'space-before-function-paren': ['error', 'always']
     },
     files: ['**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}']
+  },
+  {
+    files: ['src/styles/global.css'],
+    rules: {
+      'css/no-invalid-at-rules': 'off'
+    }
   }
 ])
