@@ -6,16 +6,27 @@ import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
 import { calculatePaymentsTotal, calculateSaleSummary } from './newSaleUtils'
 import { toMinorUnits } from '@/utils/currencies'
 
-export async function checkout () {
+type SaleDraftData = Pick<
+  ReturnType<typeof useNewSaleStore.getState>,
+  | 'documentType'
+  | 'saleType'
+  | 'currency'
+  | 'generalDiscount'
+  | 'generalDiscountType'
+  | 'listedItems'
+  | 'payments'
+>
+
+export function buildSalePayload (draft: SaleDraftData): SalePayload {
   const {
     documentType,
-    saleType, 
+    saleType,
     currency,
     generalDiscount = 0,
     generalDiscountType,
     listedItems,
     payments
-  } = useNewSaleStore.getState()
+  } = draft
 
   const payloadPayments = payments
     .filter((p) => Number(p.amountPaid) > 0)
@@ -41,7 +52,13 @@ export async function checkout () {
     throw new Error('Los descuentos individuales deben ser porcentajes enteros')
   }
 
-  const summary = calculateSaleSummary(listedItems, generalDiscount, generalDiscountType, currency)
+  const summary = calculateSaleSummary(
+    listedItems,
+    generalDiscount,
+    generalDiscountType,
+    currency
+  )
+
   if (!summary.isGeneralDiscountValid) {
     throw new Error('El descuento general no es válido')
   }
@@ -56,14 +73,12 @@ export async function checkout () {
 
   const payload: SalePayload = {
     documentType,
-    saleType, 
+    saleType,
     currency,
     exchangeRate,
-    
-    // userId: user?.id || null,
+
     userId: null,
-    // cashierId: user?.id || 'default_cashier', 
-    cashierId: 'default_cashier', 
+    cashierId: 'default_cashier',
     clientId: null,
 
     subtotal: summary.subtotal,
@@ -80,7 +95,7 @@ export async function checkout () {
     taxableNet: summary.taxableNet,
     exemptNet: summary.exemptNet,
     ivaAmount: summary.ivaAmount,
-    
+
     details: listedItems
       .filter((item) => item.enabled)
       .map((item) => ({
@@ -93,11 +108,16 @@ export async function checkout () {
         currency: item.product.saleCurrency,
         snapshot: JSON.stringify(item.product)
       })),
-    
+
     payments: payloadPayments
   }
-  
-  console.log(payload)
-  
-  await createSale(payload)
+
+  return payload
+}
+
+export async function checkout () {
+  const draft = useNewSaleStore.getState()
+  const payload = buildSalePayload(draft)
+
+  return await createSale(payload)
 }
