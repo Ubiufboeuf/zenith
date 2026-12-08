@@ -18,6 +18,7 @@ type SaveStatus = 'idle' | 'loading' | 'success' | 'uncertain'
 export function CheckoutModal () {
   const modalRef = useRef<HTMLDialogElement>(null)
   const saveLock = useRef(false)
+  const draftId = useRef<string | null>(null)
 
   const isCheckoutModalOpen = useNewSaleStore((state) => state.isCheckoutModalOpen)
   const closeCheckoutModal = useNewSaleStore((state) => state.closeCheckoutModal)
@@ -79,7 +80,8 @@ export function CheckoutModal () {
     setSaveError('')
 
     try {
-      await checkout()
+      draftId.current ??= crypto.randomUUID()
+      await checkout(draftId.current)
     } catch (err) {
       console.error('Error al guardar:', err)
 

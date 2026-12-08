@@ -1,0 +1,203 @@
+import 'fake-indexeddb/auto'
+import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { checkout } from '@/lib/sales/checkout'
+import { SaleConflictError, SaleRejectedError, SaleResultUnknownError } from '@/lib/api'
+import { getPendingSales, deletePendingSale } from '@/lib/sales/pendingSales'
+import { useNewSaleStore } from '@/stores/newSaleStore'
+import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
+
+const fetchMock = spyOn(globalThis, 'fetch')
+type FetchImplementation = (
+  ...args: Parameters<typeof fetch>
+) => ReturnType<typeof fetch>
+
+function mockFetchImplementation (implementation: FetchImplementation) {
+  fetchMock.mockImplementation(
+    Object.assign(implementation, {
+      preconnect: () => {}
+    })
+  )
+}
+
+beforeEach(async () => {
+  fetchMock.mockReset()
+
+  // Impedir peticiones reales durante las pruebas.
+  mockFetchImplementation(async () => {
+    throw new Error('Petición no configurada')
+  })
+
+  for (const sale of await getPendingSales()) {
+    await deletePendingSale(sale.requestId)
+  }
+
+  useNewSaleStore.setState(
+    useNewSaleStore.getInitialState(),
+    true
+  )
+
+  const productId = crypto.randomUUID()
+
+  useNewSaleStore.setState({
+    listedItems: [{
+      id: crypto.randomUUID(),
+      productId,
+      quantity: 1,
+      unitPriceAtMoment: 10000,
+      discount: 0,
+      discountType: '%',
+      ivaRate: 22,
+      enabled: true,
+      product: {
+        id: productId,
+        title: 'Producto de prueba',
+        subtitle: '',
+        provider: '',
+        brand: '',
+        category: '',
+        costPrice: 5000,
+        costCurrency: DEFAULT_CURRENCY,
+        salePrice: 10000,
+        saleCurrency: DEFAULT_CURRENCY,
+        stock: 10,
+        codes: []
+      }
+    }],
+    payments: [{
+      id: crypto.randomUUID(),
+      paymentMethod: 'CASH',
+      currency: DEFAULT_CURRENCY,
+      amountPaid: 10000
+    }]
+  })
+})
+
+afterAll(() => {
+  fetchMock.mockRestore()
+})
+
+describe('Registro de ventas', () => {
+  test('Persiste la operación antes de enviarla', async () => {
+    const draftId = crypto.randomUUID()
+    const saleId = crypto.randomUUID()
+
+    mockFetchImplementation(async (_, options) => {
+      const pending = await getPendingSales()
+      const operation = pending[0]
+
+      if (!operation) {
+        throw new Error('Operación no persistida')
+      }
+
+      expect(pending).toHaveLength(1)
+      expect(operation.draftId).toBe(draftId)
+
+      expect(
+        new Headers(options?.headers).get('Idempotency-Key')
+      ).toBe(operation.requestId)
+
+      expect(options?.body).toBe(
+        JSON.stringify(operation.payload)
+      )
+
+      return Response.json({
+        success: true,
+        saleId
+      })
+    })
+
+    expect(await checkout(draftId)).toEqual({
+      success: true,
+      saleId
+    })
+
+    expect(await getPendingSales()).toHaveLength(0)
+  })
+
+  test('Elimina una operación rechazada inicialmente', async () => {
+    fetchMock.mockResolvedValue(Response.json({
+      success: false,
+      message: 'Venta inválida'
+    }, {
+      status: 400
+    }))
+
+    await expect(
+      checkout(crypto.randomUUID())
+    ).rejects.toBeInstanceOf(SaleRejectedError)
+
+    expect(await getPendingSales()).toHaveLength(0)
+  })
+
+  test('Conserva la operación ante un conflicto', async () => {
+    fetchMock.mockResolvedValue(Response.json({
+      success: false,
+      message: 'Conflicto'
+    }, {
+      status: 409
+    }))
+
+    await expect(
+      checkout(crypto.randomUUID())
+    ).rejects.toBeInstanceOf(SaleConflictError)
+
+    expect(await getPendingSales()).toHaveLength(1)
+  })
+
+  test('Conserva la operación ante un error del servidor', async () => {
+    fetchMock.mockResolvedValue(Response.json({
+      success: false
+    }, {
+      status: 500
+    }))
+
+    await expect(
+      checkout(crypto.randomUUID())
+    ).rejects.toBeInstanceOf(SaleResultUnknownError)
+
+    expect(await getPendingSales()).toHaveLength(1)
+  })
+
+  test('Conserva la operación si falla la conexión', async () => {
+    fetchMock.mockRejectedValue(
+      new Error('Error de conexión')
+    )
+
+    await expect(
+      checkout(crypto.randomUUID())
+    ).rejects.toBeInstanceOf(SaleResultUnknownError)
+
+    expect(await getPendingSales()).toHaveLength(1)
+  })
+
+  test('No confirma una venta sin saleId', async () => {
+    fetchMock.mockResolvedValue(Response.json({
+      success: true
+    }))
+
+    await expect(
+      checkout(crypto.randomUUID())
+    ).rejects.toBeInstanceOf(SaleResultUnknownError)
+
+    expect(await getPendingSales()).toHaveLength(1)
+  })
+
+  test('No vuelve a enviar un borrador pendiente', async () => {
+    const draftId = crypto.randomUUID()
+
+    fetchMock.mockRejectedValue(
+      new Error('Error de conexión')
+    )
+
+    await expect(
+      checkout(draftId)
+    ).rejects.toBeInstanceOf(SaleResultUnknownError)
+
+    await expect(
+      checkout(draftId)
+    ).rejects.toBeInstanceOf(SaleResultUnknownError)
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(await getPendingSales()).toHaveLength(1)
+  })
+})

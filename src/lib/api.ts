@@ -1,4 +1,3 @@
-
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { API_URL } from '@/constants/envConstants'
 import type { ProductWithCodes } from '@/types/products/productTypes'
@@ -6,7 +5,14 @@ import type { Sale, SalePayload } from '@/types/sales/saleTypes'
 
 export class SaleResultUnknownError extends Error {}
 
-export async function createSale (payload: SalePayload) {
+export class SaleRejectedError extends Error {}
+
+export class SaleConflictError extends SaleResultUnknownError {}
+
+const UUID_V4_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+export async function createSale (payload: SalePayload, requestId: string): Promise<{ success: true; saleId: string }> {
   let res: Response
   let data
 
@@ -14,7 +20,8 @@ export async function createSale (payload: SalePayload) {
     res = await fetch(`${API_URL}/sales`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Idempotency-Key': requestId
       },
       body: JSON.stringify(payload)
     })
@@ -26,16 +33,31 @@ export async function createSale (payload: SalePayload) {
     )
   }
 
-  if (res.ok && data?.success === true) {
-    return data
+  if (
+    res.ok &&
+    data?.success === true &&
+    typeof data.saleId === 'string' &&
+    UUID_V4_PATTERN.test(data.saleId)
+  ) {
+    return {
+      success: true,
+      saleId: data.saleId
+    }
   }
 
-  if (
-    data?.success === false &&
-    (res.ok || res.status === 400)
-  ) {
-    throw new Error(
-      data.message || 'La venta fue rechazada'
+  const message = typeof data?.message === 'string'
+    ? data.message
+    : undefined
+
+  if (res.status === 409) {
+    throw new SaleConflictError(
+      message ?? 'Conflicto en la operación de venta'
+    )
+  }
+
+  if (res.status === 400 && data?.success === false) {
+    throw new SaleRejectedError(
+      message ?? 'La venta fue rechazada'
     )
   }
 

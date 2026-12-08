@@ -1,5 +1,7 @@
 import type { SalePayload } from '@/types/sales/saleTypes'
-import { createSale } from '../api'
+import { createSale, SaleRejectedError, SaleResultUnknownError } from '../api'
+import { addPendingSale, deletePendingSale, getPendingSaleByDraftId } from './pendingSales'
+import type { PendingSale } from '@/types/sales/pendingSaleTypes'
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import { convertToCurrency, getExchangeRate } from '../currencies'
 import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
@@ -115,9 +117,54 @@ export function buildSalePayload (draft: SaleDraftData): SalePayload {
   return payload
 }
 
-export async function checkout () {
+async function clearPendingSale (requestId: string) {
+  try {
+    await deletePendingSale(requestId)
+  } catch {
+    throw new SaleResultUnknownError(
+      'No se pudo finalizar la operación en el almacenamiento local'
+    )
+  }
+}
+
+export async function checkout (draftId: string) {
   const draft = useNewSaleStore.getState()
   const payload = buildSalePayload(draft)
 
-  return await createSale(payload)
+  const pendingSale: PendingSale = {
+    requestId: crypto.randomUUID(),
+    draftId,
+    createdAt: new Date().toISOString(),
+    payload
+  }
+
+  try {
+    await addPendingSale(pendingSale)
+  } catch (error) {
+    const existing = await getPendingSaleByDraftId(draftId)
+
+    if (existing) {
+      throw new SaleResultUnknownError(
+        'Este borrador ya tiene una operación pendiente'
+      )
+    }
+
+    throw error
+  }
+
+  let result
+
+  try {
+    result = await createSale(pendingSale.payload, pendingSale.requestId)
+  } catch (error) {
+    if (error instanceof SaleRejectedError) {
+      await clearPendingSale(pendingSale.requestId)
+    }
+
+    throw error
+  }
+
+  await clearPendingSale(pendingSale.requestId)
+
+  return result
 }
