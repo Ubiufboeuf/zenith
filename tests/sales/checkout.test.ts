@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { checkout } from '@/lib/sales/checkout'
+import { checkout, retryPendingSale } from '@/lib/sales/checkout'
 import { SaleConflictError, SaleRejectedError, SaleResultUnknownError } from '@/lib/api'
 import { getPendingSales, deletePendingSale } from '@/lib/sales/pendingSales'
 import { useNewSaleStore } from '@/stores/newSaleStore'
@@ -199,5 +199,89 @@ describe('Registro de ventas', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(await getPendingSales()).toHaveLength(1)
+  })
+})
+
+describe('Recuperación de ventas pendientes', () => {
+  async function createUncertainSale () {
+    fetchMock.mockRejectedValue(new Error('Sin conexión'))
+
+    await expect(
+      checkout(crypto.randomUUID())
+    ).rejects.toBeInstanceOf(SaleResultUnknownError)
+
+    const pending = (await getPendingSales())[0]
+
+    if (!pending) {
+      throw new Error('No se encontró la operación de prueba')
+    }
+
+    return pending
+  }
+
+  test('Recupera la operación utilizando sus datos originales', async () => {
+    const pending = await createUncertainSale()
+    const saleId = crypto.randomUUID()
+
+    useNewSaleStore.setState(
+      useNewSaleStore.getInitialState(),
+      true
+    )
+
+    mockFetchImplementation(async (_, options) => {
+      expect(
+        new Headers(options?.headers).get('Idempotency-Key')
+      ).toBe(pending.requestId)
+
+      expect(options?.body).toBe(
+        JSON.stringify(pending.payload)
+      )
+
+      return Response.json({
+        success: true,
+        saleId
+      })
+    })
+
+    expect(await retryPendingSale(pending.requestId)).toEqual({
+      success: true,
+      saleId
+    })
+
+    expect(await getPendingSales()).toHaveLength(0)
+  })
+
+  test('Conserva la operación ante un rechazo durante el reintento', async () => {
+    const pending = await createUncertainSale()
+
+    fetchMock.mockResolvedValue(Response.json({
+      success: false
+    }, {
+      status: 400
+    }))
+
+    await expect(
+      retryPendingSale(pending.requestId)
+    ).rejects.toBeInstanceOf(SaleRejectedError)
+
+    expect(await getPendingSales()).toEqual([pending])
+  })
+
+  test('Conserva la operación si vuelve a fallar la conexión', async () => {
+    const pending = await createUncertainSale()
+
+    await expect(
+      retryPendingSale(pending.requestId)
+    ).rejects.toBeInstanceOf(SaleResultUnknownError)
+
+    expect(await getPendingSales()).toEqual([pending])
+  })
+
+  test('No envía operaciones inexistentes', async () => {
+    await expect(
+      retryPendingSale(crypto.randomUUID())
+    ).rejects.toThrow()
+
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

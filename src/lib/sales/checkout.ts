@@ -1,6 +1,6 @@
 import type { SalePayload } from '@/types/sales/saleTypes'
 import { createSale, SaleRejectedError, SaleResultUnknownError } from '../api'
-import { addPendingSale, deletePendingSale, getPendingSaleByDraftId } from './pendingSales'
+import { addPendingSale, deletePendingSale, getPendingSale, getPendingSaleByDraftId } from './pendingSales'
 import type { PendingSale } from '@/types/sales/pendingSaleTypes'
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import { convertToCurrency, getExchangeRate } from '../currencies'
@@ -163,6 +163,23 @@ export async function checkout (draftId: string) {
 
     throw error
   }
+
+  await clearPendingSale(pendingSale.requestId)
+
+  return result
+}
+
+export async function retryPendingSale (requestId: string) {
+  const pendingSale = await getPendingSale(requestId)
+
+  if (!pendingSale) {
+    throw new Error('No se encontró la operación pendiente')
+  }
+
+  const result = await createSale(
+    pendingSale.payload,
+    pendingSale.requestId
+  )
 
   await clearPendingSale(pendingSale.requestId)
 
