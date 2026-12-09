@@ -1,12 +1,8 @@
 ---
-import { CheckoutModal } from '@/components/sales/new/CheckoutModal';
-import { DetailsPanel } from '@/components/sales/new/DetailsPanel'
-import { ListView } from '@/components/sales/new/ListView'
+import { NewSaleWorkspace } from '@/components/sales/new/NewSaleWorkspace'
 import Layout from '@/layouts/layout.astro'
 ---
 
 <Layout title='Nueva venta' class='flex flex-row' sidebar={false}>
-  <ListView client:load />
-  <DetailsPanel client:load />
-  <CheckoutModal client:load />
+  <NewSaleWorkspace client:only='preact' />
 </Layout>

@@ -12,6 +12,7 @@ import { calculatePaymentsTotal } from '@/lib/sales/newSaleUtils'
 import { checkout } from '@/lib/sales/checkout'
 import { SaleResultUnknownError } from '@/lib/api'
 import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
+import { clearSessionDraftId } from '@/lib/sales/saleDraftSession'
 
 type SaveStatus = 'idle' | 'loading' | 'success' | 'uncertain'
 
@@ -80,8 +81,10 @@ export function CheckoutModal () {
     setSaveStatus('loading')
     setSaveError('')
 
+    const draftId = ensureDraftId()
+    
     try {
-      await checkout(ensureDraftId())
+      await checkout(draftId)
     } catch (err) {
       console.error('Error al guardar:', err)
 
@@ -101,6 +104,12 @@ export function CheckoutModal () {
       return
     }
 
+    try {
+      clearSessionDraftId(draftId)
+    } catch (error) {
+      console.error(error)
+    }
+    
     setSaveStatus('success')
 
     if (exitAfterSave) {
