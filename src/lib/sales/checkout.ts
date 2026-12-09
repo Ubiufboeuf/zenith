@@ -1,6 +1,6 @@
 import type { SalePayload } from '@/types/sales/saleTypes'
 import { createSale, SaleRejectedError, SaleResultUnknownError } from '../api'
-import { addPendingSale, deletePendingSale, getPendingSale, getPendingSaleByDraftId } from './pendingSales'
+import { addPendingSale, completePendingSale, deletePendingSale, getPendingSale, getPendingSaleByDraftId } from './pendingSales'
 import type { PendingSale } from '@/types/sales/pendingSaleTypes'
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import { convertToCurrency, getExchangeRate } from '../currencies'
@@ -127,6 +127,16 @@ async function clearPendingSale (requestId: string) {
   }
 }
 
+async function finalizeSale (pending: PendingSale) {
+  try {
+    await completePendingSale(pending)
+  } catch {
+    throw new SaleResultUnknownError(
+      'No se pudo finalizar la operación en el almacenamiento local'
+    )
+  }
+}
+
 export async function checkout (draftId: string) {
   const draft = useNewSaleStore.getState()
   const payload = buildSalePayload(draft)
@@ -155,7 +165,10 @@ export async function checkout (draftId: string) {
   let result
 
   try {
-    result = await createSale(pendingSale.payload, pendingSale.requestId)
+    result = await createSale(
+      pendingSale.payload,
+      pendingSale.requestId
+    )
   } catch (error) {
     if (error instanceof SaleRejectedError) {
       await clearPendingSale(pendingSale.requestId)
@@ -164,7 +177,7 @@ export async function checkout (draftId: string) {
     throw error
   }
 
-  await clearPendingSale(pendingSale.requestId)
+  await finalizeSale(pendingSale)
 
   return result
 }
@@ -181,7 +194,7 @@ export async function retryPendingSale (requestId: string) {
     pendingSale.requestId
   )
 
-  await clearPendingSale(pendingSale.requestId)
+  await finalizeSale(pendingSale)
 
   return result
 }

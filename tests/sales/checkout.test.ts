@@ -5,6 +5,8 @@ import { SaleConflictError, SaleRejectedError, SaleResultUnknownError } from '@/
 import { getPendingSales, deletePendingSale } from '@/lib/sales/pendingSales'
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
+import { getSaleDraft, saveSaleDraft } from '@/lib/sales/saleDrafts'
+import { getSaleDraftData } from '@/lib/sales/saleDraftData'
 
 const fetchMock = spyOn(globalThis, 'fetch')
 type FetchImplementation = (
@@ -199,6 +201,87 @@ describe('Registro de ventas', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(await getPendingSales()).toHaveLength(1)
+  })
+  
+  test('Elimina el borrador al confirmar la venta', async () => {
+    const draftId = crypto.randomUUID()
+    const now = new Date().toISOString()
+
+    await saveSaleDraft({
+      draftId,
+      createdAt: now,
+      updatedAt: now,
+      data: getSaleDraftData()
+    })
+
+    fetchMock.mockResolvedValue(Response.json({
+      success: true,
+      saleId: crypto.randomUUID()
+    }))
+
+    await checkout(draftId)
+
+    expect(await getSaleDraft(draftId)).toBeUndefined()
+    expect(await getPendingSales()).toHaveLength(0)
+  })
+
+  test('Conserva el borrador ante un rechazo inicial', async () => {
+    const draftId = crypto.randomUUID()
+    const now = new Date().toISOString()
+
+    const draft = {
+      draftId,
+      createdAt: now,
+      updatedAt: now,
+      data: getSaleDraftData()
+    }
+
+    await saveSaleDraft(draft)
+
+    fetchMock.mockResolvedValue(Response.json({
+      success: false,
+      message: 'Venta inválida'
+    }, {
+      status: 400
+    }))
+
+    await expect(checkout(draftId))
+      .rejects.toBeInstanceOf(SaleRejectedError)
+
+    expect(await getSaleDraft(draftId)).toEqual(draft)
+    expect(await getPendingSales()).toHaveLength(0)
+  })
+
+  test('Conserva el borrador hasta confirmar una operación incierta', async () => {
+    const draftId = crypto.randomUUID()
+    const now = new Date().toISOString()
+
+    const draft = {
+      draftId,
+      createdAt: now,
+      updatedAt: now,
+      data: getSaleDraftData()
+    }
+
+    await saveSaleDraft(draft)
+
+    await expect(checkout(draftId))
+      .rejects.toBeInstanceOf(SaleResultUnknownError)
+
+    const pending = (await getPendingSales())[0]
+
+    expect(await getSaleDraft(draftId)).toEqual(draft)
+    expect(pending.draftId).toBe(draftId)
+
+    fetchMock.mockResolvedValue(Response.json({
+      success: true,
+      saleId: crypto.randomUUID()
+    }))
+
+    await retryPendingSale(pending.requestId)
+
+    expect(await getSaleDraft(draftId)).toBeUndefined()
+    expect(await getPendingSales()).toHaveLength(0)
   })
 })
 

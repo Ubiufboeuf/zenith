@@ -1,7 +1,7 @@
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import type { SaleDraft } from '@/types/sales/saleDraftTypes'
 import type { PendingSale } from '@/types/sales/pendingSaleTypes'
-import { getSaleDraft, saveSaleDraft } from './saleDrafts'
+import { getSaleDraft, saveSaleDraft, updateSaleDraft } from './saleDrafts'
 import { getPendingSaleByDraftId } from './pendingSales'
 import { getSessionDraftId, setSessionDraftId } from './saleDraftSession'
 import { getSaleDraftData, hasSaleDraftChanged } from './saleDraftData'
@@ -74,7 +74,7 @@ export function subscribeToSaleDraft (draft: SaleDraft, onError: (error: unknown
 
       queue = queue.then(async () => {
         try {
-          await saveSaleDraft(updated)
+          await updateSaleDraft(updated)
         } catch (error) {
           onError(error)
         }

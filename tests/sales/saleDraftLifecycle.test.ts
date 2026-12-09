@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { initializeSaleDraft, subscribeToSaleDraft } from '@/lib/sales/saleDraftLifecycle'
-import { getSaleDraft } from '@/lib/sales/saleDrafts'
+import { deleteSaleDraft, getSaleDraft } from '@/lib/sales/saleDrafts'
 import { addPendingSale } from '@/lib/sales/pendingSales'
 import { getSessionDraftId, setSessionDraftId } from '@/lib/sales/saleDraftSession'
 import { useNewSaleStore } from '@/stores/newSaleStore'
@@ -177,5 +177,28 @@ describe('Ciclo de vida de borradores', () => {
 
     expect(await getSaleDraft(draft.draftId)).toEqual(draft)
     expect(errors).toHaveLength(0)
+  })
+
+  test('La persistencia automática no recrea borradores eliminados', async () => {
+    const draft = await createDraft()
+    const errors: unknown[] = []
+
+    const subscription = subscribeToSaleDraft(
+      draft,
+      (error) => errors.push(error)
+    )
+
+    try {
+      await deleteSaleDraft(draft.draftId)
+
+      useNewSaleStore.getState().setGeneralDiscount(25)
+
+      await subscription.flush()
+
+      expect(await getSaleDraft(draft.draftId)).toBeUndefined()
+      expect(errors).toHaveLength(0)
+    } finally {
+      subscription.stop()
+    }
   })
 })
