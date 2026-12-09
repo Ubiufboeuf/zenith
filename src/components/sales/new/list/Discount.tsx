@@ -1,21 +1,20 @@
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import type { TargetedInputEvent } from 'preact'
 import type { ListedItem } from '../ListView'
-import { limit } from '@/lib/utils'
-import { useState } from 'preact/hooks'
 
-export function Discount ({ id }: ListedItem) {
-  const setListedItemPrice = useNewSaleStore((state) => state.updateListedItem)
-  const [discount, setDiscount] = useState<number | undefined>(undefined)
+export function Discount ({ id, discount }: ListedItem) {
+  const updateListedItem = useNewSaleStore((state) => state.updateListedItem)
 
   function updateDiscount (event: TargetedInputEvent<HTMLInputElement>) {
-    const { value } = event.currentTarget
-    const discountValue = value ? limit(0, Number(value), 100) : undefined
+    const { valueAsNumber } = event.currentTarget
 
-    setDiscount(discountValue)
-    setListedItemPrice(id, { discount: discountValue ?? 0 })
+    const discount = Number.isFinite(valueAsNumber)
+      ? Math.max(0, Math.min(valueAsNumber, 100))
+      : 0
+
+    updateListedItem(id, { discount })
   }
-  
+
   return (
     <input
       type='number'
@@ -24,7 +23,7 @@ export function Discount ({ id }: ListedItem) {
       max='100'
       step='1'
       placeholder='0%'
-      value={discount}
+      value={discount || ''}
       onInput={updateDiscount}
     />
   )

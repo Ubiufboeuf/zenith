@@ -1,6 +1,6 @@
 import { Select } from '@/components/ui/Select'
 import { useNewSaleStore } from '@/stores/newSaleStore'
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect } from 'preact/hooks'
 import type { ListedItem } from '../ListView'
 import { calculateSaleSummary } from '@/lib/sales/newSaleUtils'
 import { convertToCurrency, getAmountToDisplayFromDefaultCurrency } from '@/lib/currencies'
@@ -10,18 +10,20 @@ import type { DiscountType } from '@/types/currencyTypes'
 
 export function SaleSummary () {
   const listedItems = useNewSaleStore((state) => state.listedItems)
+
   const subtotal = useNewSaleStore((state) => state.subtotal)
   const setSubtotal = useNewSaleStore((state) => state.setSubtotal)
-  
-  const [localGeneralDiscount, setLocalGeneralDiscount] = useState<number>(0)
+
+  const generalDiscount = useNewSaleStore((state) => state.generalDiscount) ?? 0
   const setGeneralDiscount = useNewSaleStore((state) => state.setGeneralDiscount)
+
   const generalDiscountType = useNewSaleStore((state) => state.generalDiscountType)
   const setGeneralDiscountType = useNewSaleStore((state) => state.setGeneralDiscountType)
   const setGeneralDiscountAmount = useNewSaleStore((state) => state.setGeneralDiscountAmount)
-  
-  const [localTotalDiscount, setLocalTotalDiscount] = useState<number>(0)
+
+  const totalDiscount = useNewSaleStore((state) => state.totalDiscount) ?? 0
   const setTotalDiscount = useNewSaleStore((state) => state.setTotalDiscount)
-  
+
   const taxableNet = useNewSaleStore((state) => state.taxableNet)
   const setTaxableNet = useNewSaleStore((state) => state.setTaxableNet)
 
@@ -30,14 +32,15 @@ export function SaleSummary () {
 
   const ivaAmount = useNewSaleStore((state) => state.ivaAmount)
   const setIvaAmount = useNewSaleStore((state) => state.setIvaAmount)
-  
+
   const total = useNewSaleStore((state) => state.total)
   const setTotal = useNewSaleStore((state) => state.setTotal)
+
   const saleCurrency = useNewSaleStore((state) => state.currency)
 
   const displayTotal = getAmountToDisplayFromDefaultCurrency(total, saleCurrency, 2, 2)
   const displaySubtotal = getAmountToDisplayFromDefaultCurrency(subtotal, saleCurrency, 2, 2)
-  const displayTotalDiscount = getAmountToDisplayFromDefaultCurrency(localTotalDiscount, saleCurrency, 2, 2)
+  const displayTotalDiscount = getAmountToDisplayFromDefaultCurrency(totalDiscount, saleCurrency, 2, 2)
   const displayTaxableNet = getAmountToDisplayFromDefaultCurrency(taxableNet, saleCurrency, 2, 2)
   const displayExemptNet = getAmountToDisplayFromDefaultCurrency(exemptNet, saleCurrency, 2, 2)
   const displayIvaAmount = getAmountToDisplayFromDefaultCurrency(ivaAmount, saleCurrency, 2, 2)
@@ -47,7 +50,7 @@ export function SaleSummary () {
 
     const summary = calculateSaleSummary(
       listedItems,
-      localGeneralDiscount,
+      generalDiscount,
       generalDiscountType,
       currency
     )
@@ -59,9 +62,7 @@ export function SaleSummary () {
     }
 
     setSubtotal(toDefaultCurrency(summary.subtotal))
-    setGeneralDiscount(localGeneralDiscount)
     setGeneralDiscountAmount(toDefaultCurrency(summary.generalDiscountAmount))
-    setLocalTotalDiscount(toDefaultCurrency(summary.totalDiscount))
     setTotalDiscount(toDefaultCurrency(summary.totalDiscount))
     setTaxableNet(toDefaultCurrency(summary.taxableNet))
     setExemptNet(toDefaultCurrency(summary.exemptNet))
@@ -70,15 +71,13 @@ export function SaleSummary () {
   }
 
   function handleInput (event: TargetedInputEvent<HTMLInputElement>) {
-    const input = event.currentTarget
-    if (!input) return
-    setLocalGeneralDiscount(Number(input.value) || 0)
+    setGeneralDiscount(Number(event.currentTarget.value) || 0)
   }
 
   useEffect(() => {
     updateSummary(listedItems)
-  }, [listedItems, localGeneralDiscount, generalDiscountType, saleCurrency])
-  
+  }, [listedItems, generalDiscount, generalDiscountType, saleCurrency])
+
   return (
     <div class='flex flex-col gap-2'>
       {/* Title */}
@@ -91,16 +90,17 @@ export function SaleSummary () {
       {/* Content */}
       <div class='flex flex-col gap-2'>
         <div class='flex justify-between items-center gap-2 pb-2 text-sm text-base-content/70'>
-          <input 
-            type='number' 
-            class='input input-sm' 
-            placeholder='Descuento general' 
-            onInput={handleInput} 
+          <input
+            type='number'
+            class='input input-sm'
+            placeholder='Descuento general'
+            value={generalDiscount || ''}
+            onInput={handleInput}
           />
           <Select
             options={[...DISCOUNT_TYPES]}
             class='select-sm w-16 font-semibold'
-            defaultValue='%'
+            value={generalDiscountType}
             onChange={(option) => {
               setGeneralDiscountType(option.id as DiscountType)
             }}

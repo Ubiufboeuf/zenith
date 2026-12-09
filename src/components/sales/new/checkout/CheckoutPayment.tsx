@@ -10,7 +10,7 @@ import type { Currency } from '@/types/currencyTypes'
 import type { Payment } from '@/types/sales/saleTypes'
 import { fromMinorUnits, toMinorUnits } from '@/utils/currencies'
 import type { TargetedInputEvent } from 'preact'
-import { useRef, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 
 const paymentOptions: SelectOption[] = [
   { id: 'CASH', label: 'Efectivo' },
@@ -32,7 +32,8 @@ export function CheckoutPayment ({ idx, payment: { id, amountPaid, paymentMethod
   const updatePayment = useNewSaleStore((state) => state.updatePayment)
   const deletePayment = useNewSaleStore((state) => state.deletePayment)
   const rest = useNewSaleStore((state) => state.rest)
-  const [amount, setAmount] = useState<string>()
+  // const [amount, setAmount] = useState<string>()
+  const [amount, setAmount] = useState(amountPaid ? String(fromMinorUnits(amountPaid)) : '')
   // const [needsAPos, setNeedsAPos] = useState(false)
   const currencyRef = useRef<HTMLSelectElement>(null)
   const amountRef = useRef<HTMLInputElement>(null)
@@ -79,6 +80,7 @@ export function CheckoutPayment ({ idx, payment: { id, amountPaid, paymentMethod
   function handleChangeMethod (option: SelectOption) {
     updatePayment(id, { paymentMethod: option.id })
   }
+
   function handleChangeCurrency (option: SelectOption) {
     if (!amountRef.current) return
 
@@ -86,6 +88,18 @@ export function CheckoutPayment ({ idx, payment: { id, amountPaid, paymentMethod
     const currency = option.id as Currency
     updatePayment(id, { amountPaid: toMinorUnits(Number(value)), currency })
   }
+
+  useEffect(() => {
+    setAmount((current) => {
+      if (toMinorUnits(Number(current)) === amountPaid) {
+        return current
+      }
+
+      return amountPaid
+        ? String(fromMinorUnits(amountPaid))
+        : ''
+    })
+  }, [amountPaid])
   
   return (
     <div class='card w-full h-fit flex flex-col gap-3 p-4 bg-base-200'>
@@ -107,14 +121,14 @@ export function CheckoutPayment ({ idx, payment: { id, amountPaid, paymentMethod
       <div class='flex items-center gap-2'>
         <Select
           options={paymentOptions}
-          defaultValue={paymentMethod}
+          value={paymentMethod}
           class='select-sm w-60 text-base-content [&_option]:text-base-content/70 [&_option]:shr:text-base-content [&_option:checked]:text-base-content [&_option:checked]:font-semibold'
           onChange={handleChangeMethod}
         />
         <Select
           selectRef={currencyRef}
           options={CURRENCIES as unknown as string[]}
-          defaultValue={currency}
+          value={currency}
           class='select-sm w-32 text-base-content [&_option]:text-base-content/70 [&_option]:shr:text-base-content [&_option:checked]:text-base-content [&_option:checked]:font-semibold'
           onChange={handleChangeCurrency}
         />

@@ -12,12 +12,13 @@ interface SelectProps {
   selectRef?: RefObject<HTMLSelectElement>
   options: (SelectOption | string)[]
   defaultValue?: SelectOption | string
+  value?: string
   class?: string
   onChange?: (option: SelectOption) => void
   disabled?: boolean
 }
 
-export function Select ({ selectRef, options, defaultValue, onChange, class: className = '', disabled }: SelectProps) {
+export function Select ({ selectRef, options, defaultValue, value, onChange, class: className = '', disabled }: SelectProps) {
   const selectId = useId()
 
   function handleChange (event: TargetedEvent<HTMLSelectElement>) {
@@ -43,7 +44,20 @@ export function Select ({ selectRef, options, defaultValue, onChange, class: cla
   }
 
   return (
-    <select ref={selectRef} defaultValue={typeof defaultValue === 'string' ? defaultValue : defaultValue?.id} class={`${className} ${disabled ? 'cursor-default!' : ''} select cursor-pointer`} onChange={handleChange} disabled={disabled}>
+    <select
+      ref={selectRef}
+      defaultValue={
+        value === undefined
+          ? typeof defaultValue === 'string'
+            ? defaultValue
+            : defaultValue?.id
+          : undefined
+      }
+      value={value}
+      class={`${className} ${disabled ? 'cursor-default!' : ''} select cursor-pointer`}
+      onChange={handleChange}
+      disabled={disabled}
+    >
       { options.map((option) => {
         if (typeof option === 'string') {
           return (
@@ -55,7 +69,7 @@ export function Select ({ selectRef, options, defaultValue, onChange, class: cla
 
         const { id, label, default: defaultOpt, selectable = true } = option
         return (
-          <option key={id} value={id} selected={defaultOpt} disabled={!selectable}>
+          <option key={id} value={id} selected={value === undefined ? defaultOpt : undefined} disabled={!selectable}>
             {label}
           </option>
         )
