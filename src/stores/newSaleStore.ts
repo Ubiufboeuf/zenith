@@ -7,6 +7,10 @@ import type { DocumentType, Payment, SaleType } from '@/types/sales/saleTypes'
 import { create } from 'zustand'
 
 interface NewSaleStore {
+  draftId: string | null
+  setDraftId: (draftId: string | null) => void
+  ensureDraftId: () => string
+ 
   products: ProductWithCodes[]
   getProduct: (productId: string) => ProductWithCodes | undefined
   setProducts: (products: ProductWithCodes[]) => void
@@ -58,6 +62,22 @@ interface NewSaleStore {
 }
 
 export const useNewSaleStore = create<NewSaleStore>((set, get) => ({
+  draftId: null,
+
+  setDraftId: (draftId) => set({ draftId }),
+
+  ensureDraftId: () => {
+    const existing = get().draftId
+
+    if (existing) return existing
+
+    const draftId = crypto.randomUUID()
+
+    set({ draftId })
+
+    return draftId
+  },
+  
   products: [],
   getProduct: (id) => get().products.find((p) => p.id === id),
   setProducts: (products) => set({ products }),
