@@ -87,12 +87,18 @@ export const useNewSaleStore = create<NewSaleStore>((set, get) => ({
   setListedItems: (listedItems) => set({ listedItems }),
   updateListedItem: (id, data) => set(({ listedItems }) => {
     const idx = listedItems.findIndex((li) => li.id === id)
+
     if (idx === -1) return {}
 
-    listedItems[idx] = {...listedItems[idx], ...data}
+    const newListedItems = [...listedItems]
+
+    newListedItems[idx] = {
+      ...listedItems[idx],
+      ...data
+    }
 
     return {
-      listedItems: [...listedItems]
+      listedItems: newListedItems
     }
   }),
   deleteListedItem: (id) => set(({ listedItems }) => ({ listedItems: listedItems.filter((li) => li.id !== id) })),

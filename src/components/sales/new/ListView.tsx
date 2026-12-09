@@ -61,23 +61,38 @@ export function ListView () {
 
   function handleAddProduct (id: string) {
     const product = products.find((p) => p.id === id)
+
     if (!product) return
-    
-    const listedItemIndex = listedItems.findIndex((li) => li.product.id === id)
-    if (listedItemIndex !== -1) listedItems[listedItemIndex].quantity++
-    else listedItems.push({
-      id: v4(),
-      productId: id,
-      discount: 0,
-      discountType: DEFAULT_DISCOUNT_TYPE,
-      ivaRate: 22,
-      product,
-      quantity: 1,
-      unitPriceAtMoment: product.salePrice,
-      enabled: true
-    })
-    
-    setListedItems([...listedItems])
+
+    const existing = listedItems.find(
+      (li) => li.product.id === id
+    )
+
+    if (existing) {
+      setListedItems(
+        listedItems.map((item) => (
+          item.id === existing.id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item
+        ))
+      )
+    } else {
+      setListedItems([
+        ...listedItems,
+        {
+          id: v4(),
+          productId: id,
+          discount: 0,
+          discountType: DEFAULT_DISCOUNT_TYPE,
+          ivaRate: 22,
+          product,
+          quantity: 1,
+          unitPriceAtMoment: product.salePrice,
+          enabled: true
+        }
+      ])
+    }
+
     setPage(1)
   }
 
