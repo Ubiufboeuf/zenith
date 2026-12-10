@@ -5,9 +5,13 @@ import { SaleUnavailable } from './states/SaleUnavailable'
 import { ListView } from './ListView'
 import { DetailsPanel } from './DetailsPanel'
 import { CheckoutModal } from './CheckoutModal'
+import { SaleDraftManager } from './SaleDraftManager'
 import { initializeSaleDraft, subscribeToSaleDraft } from '@/lib/sales/saleDraftLifecycle'
-import { getSessionDraftId, clearSessionDraftId } from '@/lib/sales/saleDraftSession'
+import { getSessionDraftId, clearSessionDraftId, setSessionDraftId } from '@/lib/sales/saleDraftSession'
 import { retryPendingSale } from '@/lib/sales/checkout'
+import { deleteSaleDraft } from '@/lib/sales/saleDrafts'
+import { getPendingSaleByDraftId } from '@/lib/sales/pendingSales'
+import { useNewSaleStore } from '@/stores/newSaleStore'
 
 type WorkspaceState =
   | Awaited<ReturnType<typeof initializeSaleDraft>>
@@ -42,6 +46,9 @@ export function NewSaleWorkspace () {
   const [saveError, setSaveError] = useState('')
   const [isRetrying, setIsRetrying] = useState(false)
   const retryLock = useRef(false)
+  const actionLock = useRef(false)
+  const [isSwitching, setIsSwitching] = useState(false)
+  const subscriptionRef = useRef<ReturnType<typeof subscribeToSaleDraft> | undefined>(undefined)
 
   useEffect(() => {
     let disposed = false
@@ -87,7 +94,9 @@ export function NewSaleWorkspace () {
           subscription = subscribeToSaleDraft(draft, (error) => {
             console.error(error)
             setSaveError('No se pudo guardar el borrador localmente')
-          })
+          }, result.persisted)
+
+          subscriptionRef.current = subscription
         }
 
         setState(result)
@@ -110,12 +119,18 @@ export function NewSaleWorkspace () {
     return () => {
       disposed = true
       subscription?.stop()
-      release?.()
+      if (subscriptionRef.current === subscription) subscriptionRef.current = undefined
+
+      if (subscription) {
+        void subscription.flush(true).finally(() => release?.())
+      } else {
+        release?.()
+      }
     }
   }, [])
 
   async function handleRetry () {
-    if (state.status !== 'pending' || retryLock.current) return
+    if (state.status !== 'pending' || retryLock.current || actionLock.current) return
 
     retryLock.current = true
     setIsRetrying(true)
@@ -144,52 +159,136 @@ export function NewSaleWorkspace () {
     location.reload()
   }
 
-  if (state.status === 'ready') {
-    return (
-      <>
-        <ListView />
-        <DetailsPanel />
-        <CheckoutModal />
+  async function runDraftAction (action: () => Promise<boolean | void>, allowFailure = false) {
+    if (actionLock.current || retryLock.current || useNewSaleStore.getState().isCheckoutModalOpen) return
 
-        { saveError && (
-          <div
-            role='alert'
-            class='fixed bottom-4 left-4 z-40 alert alert-warning w-fit shadow-lg'
-          >
-            {saveError}
-          </div>
-        ) }
-      </>
-    )
+    actionLock.current = true
+    setIsSwitching(true)
+    setSaveError('')
+
+    let navigating = false
+
+    try {
+      await subscriptionRef.current?.flush(allowFailure)
+      navigating = await action() === true
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'No se pudo gestionar el borrador')
+    } finally {
+      if (!navigating) {
+        actionLock.current = false
+        setIsSwitching(false)
+      }
+    }
   }
 
-  if (state.status === 'loading') return <NewSaleSkeleton />
+  function selectDraft (draftId?: string) {
+    return runDraftAction(async () => {
+      const currentId = getSessionDraftId()
 
-  if (state.status === 'pending') {
-    return (
-      <PendingSaleView
-        pending={state.pending}
-        saveError={saveError}
-        isRetrying={isRetrying}
-        onRetry={handleRetry}
-      />
-    )
+      if (draftId) {
+        setSessionDraftId(draftId)
+      } else if (currentId) {
+        clearSessionDraftId(currentId)
+      }
+
+      location.reload()
+      return true
+    })
   }
 
-  if (state.status === 'locked') {
+  function discardDraft (draftId: string) {
+    if (!window.confirm('¿Eliminar este borrador?')) return
+
+    return runDraftAction(async () => {
+      const isActive = state.status === 'ready' && state.draft.draftId === draftId
+      const unlock = isActive ? undefined : await lockDraft(draftId)
+
+      if (!isActive && !unlock) {
+        throw new Error('El borrador está abierto en otra pestaña')
+      }
+
+      try {
+        if (await getPendingSaleByDraftId(draftId)) {
+          throw new Error('El borrador tiene un envío sin confirmar')
+        }
+
+        await deleteSaleDraft(draftId)
+
+        if (getSessionDraftId() === draftId) {
+          clearSessionDraftId(draftId)
+          location.reload()
+          return true
+        }
+      } finally {
+        unlock?.()
+      }
+    }, true)
+  }
+
+  const activeDraftId = state.status === 'ready'
+    ? state.draft.draftId
+    : state.status === 'pending'
+      ? state.pending.draftId
+      : getSessionDraftId() ?? undefined
+
+  function renderContent () {
+    if (isSwitching || state.status === 'loading') return <NewSaleSkeleton />
+
+    if (state.status === 'ready') {
+      return (
+        <>
+          <ListView />
+          <DetailsPanel />
+          <CheckoutModal beforeCheckout={async () => { await subscriptionRef.current?.flush(true) }} />
+        </>
+      )
+    }
+
+    if (state.status === 'pending') {
+      return (
+        <PendingSaleView
+          pending={state.pending}
+          saveError={saveError}
+          isRetrying={isRetrying}
+          onRetry={handleRetry}
+        />
+      )
+    }
+
+    if (state.status === 'locked') {
+      return (
+        <SaleUnavailable
+          title='Esta venta está abierta en otra pestaña'
+          message='Seleccioná otro borrador o iniciá una nueva venta.'
+        />
+      )
+    }
+
     return (
       <SaleUnavailable
-        title='Esta venta está abierta en otra pestaña'
-        message='Cerrá la otra pestaña para continuar editándola.'
+        title='No se pudo recuperar la venta'
+        message={state.message}
+        error
       />
     )
   }
 
   return (
-    <SaleUnavailable
-      title='No se pudo recuperar la venta'
-      message={state.message}
-      error
-    />
+    <div class='flex flex-col flex-1 min-w-0 min-h-0'>
+      <SaleDraftManager
+        activeDraftId={activeDraftId}
+        disabled={isSwitching || isRetrying || state.status === 'loading'}
+        onSelect={selectDraft}
+        onDelete={discardDraft}
+      />
+      <div class='flex flex-1 min-w-0 min-h-0'>
+        {renderContent()}
+      </div>
+      { saveError && state.status !== 'pending' && (
+        <div role='alert' class='fixed bottom-4 left-4 z-40 alert alert-warning w-fit shadow-lg'>
+          {saveError}
+        </div>
+      ) }
+    </div>
   )
 }

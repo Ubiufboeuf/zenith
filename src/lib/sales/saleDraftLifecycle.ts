@@ -1,13 +1,13 @@
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import type { SaleDraft } from '@/types/sales/saleDraftTypes'
 import type { PendingSale } from '@/types/sales/pendingSaleTypes'
-import { getSaleDraft, saveSaleDraft, updateSaleDraft } from './saleDrafts'
+import { getSaleDraft, createSaleDraft, updateSaleDraft } from './saleDrafts'
 import { getPendingSaleByDraftId } from './pendingSales'
 import { getSessionDraftId, setSessionDraftId } from './saleDraftSession'
 import { getSaleDraftData, hasSaleDraftChanged } from './saleDraftData'
 
 type InitializationResult =
-  { status: 'ready', draft: SaleDraft } |
+  { status: 'ready', draft: SaleDraft, persisted: boolean } |
   { status: 'pending', pending: PendingSale }
 
 export async function initializeSaleDraft (storage?: Parameters<typeof getSessionDraftId>[0]): Promise<InitializationResult> {
@@ -30,7 +30,8 @@ export async function initializeSaleDraft (storage?: Parameters<typeof getSessio
 
       return {
         status: 'ready',
-        draft
+        draft,
+        persisted: true
       }
     }
   }
@@ -45,20 +46,22 @@ export async function initializeSaleDraft (storage?: Parameters<typeof getSessio
     data: structuredClone(getSaleDraftData())
   }
 
-  await saveSaleDraft(draft)
-
   setSessionDraftId(draftId, storage)
 
   useNewSaleStore.getState().setDraftId(draftId)
 
   return {
     status: 'ready',
-    draft
+    draft,
+    persisted: false
   }
 }
 
-export function subscribeToSaleDraft (draft: SaleDraft, onError: (error: unknown) => void) {
+export function subscribeToSaleDraft (draft: SaleDraft, onError: (error: unknown) => void, initiallyPersisted: boolean) {
   let queue = Promise.resolve()
+  let persisted = initiallyPersisted
+  let failed = false
+  let lastError: unknown
 
   const unsubscribe = useNewSaleStore.subscribe(
     (state, previous) => {
@@ -74,8 +77,20 @@ export function subscribeToSaleDraft (draft: SaleDraft, onError: (error: unknown
 
       queue = queue.then(async () => {
         try {
-          await updateSaleDraft(updated)
+          if (!persisted) {
+            if (updated.data.listedItems.length === 0) return
+
+            await createSaleDraft(updated)
+            persisted = true
+          } else {
+            await updateSaleDraft(updated)
+          }
+
+          failed = false
+          lastError = undefined
         } catch (error) {
+          failed = true
+          lastError = error
           onError(error)
         }
       })
@@ -84,6 +99,9 @@ export function subscribeToSaleDraft (draft: SaleDraft, onError: (error: unknown
 
   return {
     stop: unsubscribe,
-    flush: () => queue
+    async flush (allowFailure = false) {
+      await queue
+      if (failed && !allowFailure) throw lastError
+    }
   }
 }

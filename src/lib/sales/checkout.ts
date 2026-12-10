@@ -7,6 +7,7 @@ import { convertToCurrency, getExchangeRate } from '../currencies'
 import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
 import { calculatePaymentsTotal, calculateSaleSummary } from './newSaleUtils'
 import { toMinorUnits } from '@/utils/currencies'
+import { publishSaleDraftEvent } from './saleDraftChannel'
 
 type SaleDraftData = Pick<
   ReturnType<typeof useNewSaleStore.getState>,
@@ -179,6 +180,12 @@ export async function checkout (draftId: string) {
 
   await finalizeSale(pendingSale)
 
+  publishSaleDraftEvent({
+    type: 'completed',
+    draftId: pendingSale.draftId,
+    saleId: result.saleId
+  })
+
   return result
 }
 
@@ -195,6 +202,12 @@ export async function retryPendingSale (requestId: string) {
   )
 
   await finalizeSale(pendingSale)
+
+  publishSaleDraftEvent({
+    type: 'completed',
+    draftId: pendingSale.draftId,
+    saleId: result.saleId
+  })
 
   return result
 }

@@ -1,10 +1,12 @@
 import type { PendingSale } from '@/types/sales/pendingSaleTypes'
 import { execute, openDatabase, SALE_STORES } from './saleDatabase'
+import { publishSaleDraftEvent } from './saleDraftChannel'
 
 const STORE_NAME = SALE_STORES.PENDING_SALES
 
 export async function addPendingSale (sale: PendingSale): Promise<void> {
   await execute(STORE_NAME, 'readwrite', (store) => store.add(sale))
+  publishSaleDraftEvent({ type: 'operation-changed', draftId: sale.draftId })
 }
 
 export function getPendingSale (requestId: string): Promise<PendingSale | undefined> {
@@ -22,7 +24,15 @@ export function getPendingSaleByDraftId (draftId: string): Promise<PendingSale |
 }
 
 export async function deletePendingSale (requestId: string): Promise<void> {
-  await execute(STORE_NAME, 'readwrite', (store) => store.delete(requestId))
+  const previous: PendingSale | undefined = await execute(STORE_NAME, 'readwrite', (store) => {
+    const request = store.get(requestId)
+    request.onsuccess = () => { store.delete(requestId) }
+    return request
+  })
+
+  if (previous) {
+    publishSaleDraftEvent({ type: 'operation-changed', draftId: previous.draftId })
+  }
 }
 
 export async function completePendingSale (sale: PendingSale): Promise<void> {

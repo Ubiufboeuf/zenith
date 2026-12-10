@@ -16,7 +16,11 @@ import { clearSessionDraftId } from '@/lib/sales/saleDraftSession'
 
 type SaveStatus = 'idle' | 'loading' | 'success' | 'uncertain'
 
-export function CheckoutModal () {
+interface Props {
+  beforeCheckout: () => Promise<void>
+}
+
+export function CheckoutModal ({ beforeCheckout }: Props) {
   const modalRef = useRef<HTMLDialogElement>(null)
   const saveLock = useRef(false)
 
@@ -84,6 +88,7 @@ export function CheckoutModal () {
     const draftId = ensureDraftId()
     
     try {
+      await beforeCheckout()
       await checkout(draftId)
     } catch (err) {
       console.error('Error al guardar:', err)

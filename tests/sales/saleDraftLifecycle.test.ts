@@ -2,10 +2,12 @@ import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { initializeSaleDraft, subscribeToSaleDraft } from '@/lib/sales/saleDraftLifecycle'
-import { deleteSaleDraft, getSaleDraft } from '@/lib/sales/saleDrafts'
+import { deleteSaleDraft, getSaleDraft, getSaleDrafts } from '@/lib/sales/saleDrafts'
 import { addPendingSale } from '@/lib/sales/pendingSales'
 import { getSessionDraftId, setSessionDraftId } from '@/lib/sales/saleDraftSession'
 import { useNewSaleStore } from '@/stores/newSaleStore'
+import { subscribeToSaleDraftEvents, type SaleDraftEvent } from '@/lib/sales/saleDraftChannel'
+import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
 import type { SalePayload } from '@/types/sales/saleTypes'
 
 const data = new Map<string, string>()
@@ -42,18 +44,111 @@ afterEach(() => {
   resetStore()
 })
 
-async function createDraft () {
+async function initializeDraft () {
   const result = await initializeSaleDraft(storage)
 
   if (result.status !== 'ready') {
     throw new Error('Se esperaba un borrador editable')
   }
 
-  return result.draft
+  return result
+}
+
+function addProduct () {
+  const productId = crypto.randomUUID()
+
+  useNewSaleStore.getState().setListedItems([{
+    id: crypto.randomUUID(),
+    productId,
+    quantity: 1,
+    unitPriceAtMoment: 10000,
+    discount: 0,
+    discountType: '%',
+    ivaRate: 22,
+    enabled: true,
+    product: {
+      id: productId,
+      title: 'Producto de prueba',
+      subtitle: '',
+      provider: '',
+      brand: '',
+      category: '',
+      costPrice: 5000,
+      costCurrency: DEFAULT_CURRENCY,
+      salePrice: 10000,
+      saleCurrency: DEFAULT_CURRENCY,
+      stock: 10,
+      codes: []
+    }
+  }])
+}
+
+async function createDraft () {
+  const { draft, persisted } = await initializeDraft()
+  const errors: unknown[] = []
+  const subscription = subscribeToSaleDraft(draft, (error) => errors.push(error), persisted)
+
+  try {
+    addProduct()
+    await subscription.flush()
+  } finally {
+    subscription.stop()
+  }
+
+  expect(errors).toHaveLength(0)
+  const saved = await getSaleDraft(draft.draftId)
+  if (!saved) throw new Error('No se persistió el borrador')
+  return saved
 }
 
 describe('Ciclo de vida de borradores', () => {
-  test('Crea y persiste un borrador para la sesión', async () => {
+  test('Abrir o recargar una venta vacía no crea borradores', async () => {
+    const { draft, persisted } = await initializeDraft()
+    expect(persisted).toBe(false)
+    const subscription = subscribeToSaleDraft(draft, () => {}, persisted)
+
+    try {
+      useNewSaleStore.getState().setCurrency('USD')
+      await subscription.flush()
+      expect(await getSaleDrafts()).toHaveLength(0)
+    } finally {
+      subscription.stop()
+    }
+
+    resetStore()
+    await initializeDraft()
+    expect(await getSaleDrafts()).toHaveLength(0)
+  })
+
+  test('Notifica la creación, actualización y eliminación sin recrear el borrador', async () => {
+    const { draft, persisted } = await initializeDraft()
+    const events: SaleDraftEvent[] = []
+    const errors: unknown[] = []
+    const unsubscribe = subscribeToSaleDraftEvents((event) => events.push(event))
+    const subscription = subscribeToSaleDraft(draft, (error) => errors.push(error), persisted)
+
+    try {
+      addProduct()
+      useNewSaleStore.getState().setGeneralDiscount(10)
+      await subscription.flush()
+      expect(await getSaleDraft(draft.draftId)).toBeDefined()
+      await deleteSaleDraft(draft.draftId)
+      useNewSaleStore.getState().setGeneralDiscount(20)
+      await subscription.flush()
+      expect(await getSaleDraft(draft.draftId)).toBeUndefined()
+      expect(events).toEqual([
+        { type: 'created', draftId: draft.draftId },
+        { type: 'updated', draftId: draft.draftId },
+        { type: 'deleted', draftId: draft.draftId }
+      ])
+      expect(errors).toHaveLength(0)
+    } finally {
+      subscription.stop()
+      unsubscribe()
+    }
+  })
+
+  test('Persiste un borrador para la sesión al agregar un producto', async () => {
     const draft = await createDraft()
 
     expect(getSessionDraftId(storage)).toBe(draft.draftId)
@@ -78,7 +173,8 @@ describe('Ciclo de vida de borradores', () => {
 
     const subscription = subscribeToSaleDraft(
       draft,
-      (error) => errors.push(error)
+      (error) => errors.push(error),
+      true
     )
 
     try {
@@ -102,7 +198,8 @@ describe('Ciclo de vida de borradores', () => {
 
     resetStore()
 
-    const recovered = await createDraft()
+    const { draft: recovered, persisted } = await initializeDraft()
+    expect(persisted).toBe(true)
     const state = useNewSaleStore.getState()
 
     expect(recovered.draftId).toBe(draft.draftId)
@@ -140,7 +237,8 @@ describe('Ciclo de vida de borradores', () => {
 
     const subscription = subscribeToSaleDraft(
       draft,
-      (error) => errors.push(error)
+      (error) => errors.push(error),
+      true
     )
 
     try {
@@ -166,7 +264,8 @@ describe('Ciclo de vida de borradores', () => {
 
     const subscription = subscribeToSaleDraft(
       draft,
-      (error) => errors.push(error)
+      (error) => errors.push(error),
+      true
     )
 
     subscription.stop()
@@ -185,7 +284,8 @@ describe('Ciclo de vida de borradores', () => {
 
     const subscription = subscribeToSaleDraft(
       draft,
-      (error) => errors.push(error)
+      (error) => errors.push(error),
+      true
     )
 
     try {
