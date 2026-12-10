@@ -1,8 +1,11 @@
 ---
 import { NewSaleWorkspace } from '@/components/sales/new/NewSaleWorkspace'
+import { NewSaleSkeleton } from '@/components/sales/new/states/NewSaleSkeleton'
 import Layout from '@/layouts/layout.astro'
 ---
 
 <Layout title='Nueva venta' class='flex flex-row' sidebar={false}>
-  <NewSaleWorkspace client:only='preact' />
+  <NewSaleWorkspace client:only='preact'>
+    <NewSaleSkeleton slot='fallback' />
+  </NewSaleWorkspace>
 </Layout>

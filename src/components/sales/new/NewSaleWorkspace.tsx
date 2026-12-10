@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { Button } from '@/components/ui/Button'
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import { NewSaleSkeleton } from './states/NewSaleSkeleton'
+import { PendingSaleView } from './states/PendingSaleView'
+import { SaleUnavailable } from './states/SaleUnavailable'
 import { ListView } from './ListView'
 import { DetailsPanel } from './DetailsPanel'
 import { CheckoutModal } from './CheckoutModal'
@@ -162,69 +163,33 @@ export function NewSaleWorkspace () {
     )
   }
 
+  if (state.status === 'loading') return <NewSaleSkeleton />
+
+  if (state.status === 'pending') {
+    return (
+      <PendingSaleView
+        pending={state.pending}
+        saveError={saveError}
+        isRetrying={isRetrying}
+        onRetry={handleRetry}
+      />
+    )
+  }
+
+  if (state.status === 'locked') {
+    return (
+      <SaleUnavailable
+        title='Esta venta está abierta en otra pestaña'
+        message='Cerrá la otra pestaña para continuar editándola.'
+      />
+    )
+  }
+
   return (
-    <div class='flex-1 flex flex-col items-center justify-center gap-4 p-6 text-center'>
-      { state.status === 'loading' && (
-        <>
-          <LoadingSpinner />
-          <span class='text-base-content/60'>
-            Recuperando venta...
-          </span>
-        </>
-      ) }
-
-      { state.status === 'locked' && (
-        <>
-          <strong>Esta venta está abierta en otra pestaña</strong>
-          <span class='text-sm text-base-content/60'>
-            Cerrá la otra pestaña para continuar editándola.
-          </span>
-          <Button onClick={() => location.reload()}>
-            Reintentar
-          </Button>
-        </>
-      ) }
-
-      { state.status === 'error' && (
-        <>
-          <strong>No se pudo recuperar la venta</strong>
-          <span class='text-sm text-error'>{state.message}</span>
-          <Button onClick={() => location.reload()}>
-            Reintentar
-          </Button>
-        </>
-      ) }
-
-      { state.status === 'pending' && (
-        <>
-          <strong>Hay una venta pendiente de confirmación</strong>
-          <span class='text-sm text-base-content/60'>
-            Debés resolverla antes de continuar.
-          </span>
-
-          { saveError && (
-            <span role='alert' class='text-error'>
-              {saveError}
-            </span>
-          ) }
-
-          <Button
-            color='primary'
-            disabled={isRetrying}
-            onClick={handleRetry}
-          >
-            {isRetrying ? 'Confirmando...' : 'Reintentar operación'}
-          </Button>
-
-          <Button
-            fill='ghost'
-            onClick={() => location.href = '/sales'}
-            disabled={isRetrying}
-          >
-            Volver a ventas
-          </Button>
-        </>
-      ) }
-    </div>
+    <SaleUnavailable
+      title='No se pudo recuperar la venta'
+      message={state.message}
+      error
+    />
   )
 }
