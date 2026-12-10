@@ -1,69 +1,78 @@
 # Zenith
 
-## Sobre el Proyecto
-Zenith es una aplicación de Punto de Venta (POS) y gestión de inventario desarrollada bajo una sólida filosofía back-first.
-Cuenta con una API REST robusta y desacoplada construida con Bun y Express, respaldada por una base de datos LibSQL (Turso), y un frontend moderno, rápido y cómodo.
+**Español** · [English](https://github.com/Ubiufboeuf/zenith/blob/main/README.en.md)
 
-## Stack Tecnológico
+Zenith es una aplicación de gestión comercial, punto de venta (POS) e inventario, diseñada para ofrecer una experiencia de trabajo rápida, cómoda y consistente.
 
-### Backend
+Forma parte de una arquitectura desacoplada en la que [Aegis](https://github.com/Ubiufboeuf/aegis) centraliza la lógica de negocio y la persistencia de datos, mientras Zenith se encarga de la interfaz y la interacción con el usuario.
 
-- Runtime: Bun
-- Framework: Express.js
-- Base de datos: LibSQL (Turso)
-- Validación: Zod
+El proyecto se encuentra en desarrollo activo.
 
-### Frontend
+## Funcionalidades
 
-- Framework: Astro & Preact
-- Estilos: Tailwind CSS + DaisyUI
-- Gestión de Estado: Zustand
-- Lenguaje: TypeScript
+- Consulta y búsqueda de productos, códigos, precios y existencias.
+- Registro y consulta de ventas con soporte para múltiples monedas (UYU, USD y EUR), IVA, descuentos y pagos mixtos.
+- Gestión de borradores de venta con persistencia local, recuperación y sincronización entre pestañas.
+- Recuperación de operaciones de venta ante fallos de comunicación mediante idempotencia.
+- Panel principal con indicadores comerciales y componentes de interfaz reutilizables.
 
-## Configuración y Ejecución Local
+## Stack tecnológico
 
-Prerrequisitos:
-- Tener instalado Bun o pnpm.
+- **Framework:** Astro y Preact
+- **Lenguaje:** TypeScript
+- **Estilos:** Tailwind CSS y DaisyUI
+- **Gestión de estado:** Zustand
+- **Persistencia local:** IndexedDB
+- **Comunicación y coordinación entre pestañas:** BroadcastChannel y Web Locks
+- **Backend:** [Aegis](https://github.com/Ubiufboeuf/aegis) (API REST)
 
-### 1. Clonar el repositorio e instalar dependencias
-```Bash
+## Desarrollo local
+
+### 1. Clonar e instalar dependencias
+
+Requiere Bun y una instancia de Aegis configurada. Si se utiliza Node.js para las herramientas del frontend, se requiere la versión 22.12 o superior.
+
+```sh
 git clone --depth 1 https://github.com/Ubiufboeuf/zenith
 cd zenith
-bun install # pnpm install
-
-cd ..
-git clone --depth 1 https://github.com/Ubiufboeuf/zenith-api
-cd zenith-api
-bun install # pnpm install
+bun install
 ```
 
-### 2. Configurar las Variables de Entorno del Backend
+Para configurar el servidor, sigue las instrucciones del [repositorio de Aegis](https://github.com/Ubiufboeuf/aegis#readme).
 
-Crea un archivo `.env` basado en la configuración requerida tanto para desarrollo local como para producción:
+### 2. Configurar el entorno
 
-```.env
-TURSO_DATABASE_URL='tú_url_de_turso'
-TURSO_AUTH_TOKEN='tú_token_de_turso'
-LOCAL_DATABASE_URL='file:zenith.db'
+Crea un archivo `.env` en la raíz de Zenith:
 
-PORT=8080
-DB='local' # o 'prod'. Indica qué BD usar
-
-ENV_ORIGINS='http://localhost:5173'
+```dotenv
+PUBLIC_API_URL=http://localhost:8080
 ```
 
-### 3. Ejecutar en desarrollo
+Asegúrate de que Aegis esté en ejecución y permita el origen del frontend mediante `ENV_ORIGINS`.
 
-Ambos se ejecutan de la misma manera:
+### 3. Iniciar el frontend
 
-```Bash
-bun run dev # pnpm run dev
+```sh
+bun run dev --port 5173
+```
+
+Abre `http://localhost:5173` en el navegador.
+
+### 4. Pruebas y comprobaciones
+
+```sh
+bun test
+bunx astro check
+bunx eslint src tests
 ```
 
 ## Despliegue
 
-- Backend: Desplegado en Railway conectado a la base de datos en la nube de Turso.
-- Frontend: Desplegado de manera óptima en Vercel utilizando el adaptador oficial de Astro.
+Zenith utiliza el modo servidor de Astro con el adaptador oficial de Vercel. Aegis se despliega de forma independiente y expone la API utilizada por el frontend.
+
+- [Zenith en Vercel](https://zenith-delta-dusky.vercel.app)
+- [Repositorio de Aegis](https://github.com/Ubiufboeuf/aegis)
 
 ## Licencia
-Este proyecto está bajo la licencia [LICENSE.md](/LICENSE.md).
+
+Este proyecto está bajo la licencia [MIT](https://github.com/Ubiufboeuf/zenith/blob/main/LICENSE.md).
