@@ -6,13 +6,14 @@ import type { TargetedMouseEvent } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { CheckoutPayment } from './checkout/CheckoutPayment'
 import { v4 } from 'uuid'
-import { getAmountToDisplayFromDefaultCurrency } from '@/lib/currencies'
+import { convertToCurrency, getAmountToDisplayFromDefaultCurrency } from '@/lib/currencies'
 import { SaveSale } from './checkout/SaveSale'
 import { calculatePaymentsTotal } from '@/lib/sales/newSaleUtils'
 import { checkout } from '@/lib/sales/checkout'
 import { SaleResultUnknownError } from '@/lib/api'
 import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
 import { clearSessionDraftId } from '@/lib/sales/saleDraftSession'
+import { fromMinorUnits } from '@/utils/currencies'
 
 type SaveStatus = 'idle' | 'loading' | 'success' | 'uncertain'
 
@@ -46,6 +47,10 @@ export function CheckoutModal ({ beforeCheckout }: Props) {
   const displayTotal = getAmountToDisplayFromDefaultCurrency(total, saleCurrency)
   const displayPaymentsAmount = getAmountToDisplayFromDefaultCurrency(paymentsAmount, saleCurrency)
   const displayRest = getAmountToDisplayFromDefaultCurrency(Math.abs(rest), saleCurrency)
+
+  const convertedRest = convertToCurrency(Math.abs(rest), DEFAULT_CURRENCY, saleCurrency)
+  const hasResidualRest = rest !== 0 && Math.round(convertedRest) === 0
+  const restTitle = `${String(fromMinorUnits(convertedRest)).replace('.', ',')} ${saleCurrency ?? DEFAULT_CURRENCY}`
 
   const isLocked = saveStatus !== 'idle'
 
@@ -229,8 +234,8 @@ export function CheckoutModal ({ beforeCheckout }: Props) {
                 {rest < 0 ? 'Faltan' : 'Vuelto'}
               </span>
 
-              <span class='font-semibold'>
-                {displayRest}
+              <span class='font-semibold' title={restTitle}>
+                {displayRest}{hasResidualRest ? '...' : ''}
               </span>
             </div>
           </div>
