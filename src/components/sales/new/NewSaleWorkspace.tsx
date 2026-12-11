@@ -274,7 +274,7 @@ export function NewSaleWorkspace () {
   }
 
   return (
-    <div class='flex flex-col flex-1 min-w-0 min-h-0'>
+    <div class='flex flex-col flex-1 min-w-0 min-h-0 mobile:overflow-hidden'>
       <SaleDraftManager
         activeDraftId={activeDraftId}
         disabled={isSwitching || isRetrying || state.status === 'loading'}

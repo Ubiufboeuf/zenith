@@ -8,7 +8,12 @@ import type { TargetedInputEvent } from 'preact'
 import { DEFAULT_CURRENCY, DISCOUNT_TYPES } from '@/constants/currencyConstants'
 import type { DiscountType } from '@/types/currencyTypes'
 
-export function SaleSummary () {
+interface Props {
+  showTotal?: boolean
+  mobile?: boolean
+}
+
+export function SaleSummary ({ showTotal = true, mobile = false }: Props = {}) {
   const listedItems = useNewSaleStore((state) => state.listedItems)
 
   const subtotal = useNewSaleStore((state) => state.subtotal)
@@ -81,25 +86,29 @@ export function SaleSummary () {
   return (
     <div class='flex flex-col gap-2'>
       {/* Title */}
-      <div class='flex items-center gap-2'>
-        <div class='w-4 h-px bg-base-content/20'></div>
-        <strong class='w-fit text-sm font-semibold text-base-content/60'>Resumen</strong>
-        <div class='flex-1 h-px bg-base-content/20'></div>
-      </div>
+      {mobile ? (
+        <h2 class='text-sm font-semibold text-base-content/70'>Resumen</h2>
+      ) : (
+        <div class='flex items-center gap-2'>
+          <div class='w-4 h-px bg-base-content/20'></div>
+          <strong class='w-fit text-sm font-semibold text-base-content/60'>Resumen</strong>
+          <div class='flex-1 h-px bg-base-content/20'></div>
+        </div>
+      )}
 
       {/* Content */}
-      <div class='flex flex-col gap-2'>
+      <div class={`flex flex-col ${mobile ? 'gap-3' : 'gap-2'}`}>
         <div class='flex justify-between items-center gap-2 pb-2 text-sm text-base-content/70'>
           <input
             type='number'
-            class='input input-sm'
+            class={mobile ? 'input flex-1 min-w-0 h-11 rounded-lg border-base-content/20 bg-base-200' : 'input input-sm'}
             placeholder='Descuento general'
             value={generalDiscount || ''}
             onInput={handleInput}
           />
           <Select
             options={[...DISCOUNT_TYPES]}
-            class='select-sm w-16 font-semibold'
+            class={mobile ? 'w-20 shrink-0 h-11 rounded-lg border-base-content/20 bg-base-200 font-semibold' : 'select-sm w-16 font-semibold'}
             value={generalDiscountType}
             onChange={(option) => {
               setGeneralDiscountType(option.id as DiscountType)
@@ -127,12 +136,14 @@ export function SaleSummary () {
           <span>{displayIvaAmount}</span>
         </div>
       </div>
-      <div>
-        <div class='flex justify-between items-center text-sm h-fit text-base-content/70'>
-          <strong class='flex h-full items-center pt-1'>Total</strong>
-          <span class='text-xl text-primary font-semibold border-t border-base-content/40 pt-1'>{displayTotal}</span>
+      {showTotal && (
+        <div>
+          <div class='flex justify-between items-center text-sm h-fit text-base-content/70'>
+            <strong class='flex h-full items-center pt-1'>Total</strong>
+            <span class='text-xl text-primary font-semibold border-t border-base-content/40 pt-1'>{displayTotal}</span>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

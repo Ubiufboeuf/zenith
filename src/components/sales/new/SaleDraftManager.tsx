@@ -55,15 +55,15 @@ export function SaleDraftManager ({ activeDraftId, disabled, onSelect, onDelete 
   }, [])
 
   return (
-    <div class='flex items-center gap-2 shrink-0 border-b border-base-content/20 px-4 py-2'>
-      <Button size='sm' disabled={disabled} onClick={() => onSelect()}>
+    <div class='flex mobile:grid grid-cols-2 items-center gap-2 shrink-0 desktop:border-b border-base-content/20 px-4 mobile:px-2 py-2 mobile:py-4'>
+      <Button class='desktop:btn-sm mobile:btn-soft' disabled={disabled} onClick={() => onSelect()}>
         Nueva venta
       </Button>
-      <details class='dropdown'>
-        <summary class='btn btn-sm'>Borradores ({drafts.length})</summary>
-        <div class='dropdown-content z-30 bg-base-100 rounded-lg shadow-lg border border-base-content/20 p-2 w-80 max-h-96 overflow-y-auto'>
+      <details class='dropdown mobile:dropdown-end'>
+        <summary class='btn desktop:btn-sm mobile:w-full mobile:btn-soft'>Borradores ({drafts.length})</summary>
+        <div class='dropdown-content z-17 bg-base-100 rounded-lg shadow-lg border border-base-content/20 p-2 w-80 max-h-96 overflow-y-auto'>
           { error && <p class='text-error text-sm p-2'>{error}</p> }
-          { !drafts.length && <p class='text-sm p-2 text-base-content/60'>No hay borradores</p> }
+          { !drafts.length && <p class='text-sm p-2 text-base-content/60 mobile:text-center'>No hay borradores</p> }
           { drafts.map((draft) => (
             <div key={draft.draftId} class='flex items-center gap-2 p-2'>
               <button

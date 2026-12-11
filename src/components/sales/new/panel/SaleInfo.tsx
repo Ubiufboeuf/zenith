@@ -13,9 +13,9 @@ interface DocumentOption extends SelectOption {
   saleType: SaleType
 }
 
-const currencyOptions = [...CURRENCIES]
+export const currencyOptions = [...CURRENCIES]
 
-const documentOptions: DocumentOption[] = Object.values(DOCUMENT_TYPE)
+export const documentOptions: DocumentOption[] = Object.values(DOCUMENT_TYPE)
   .flatMap((documentType) => (
     Object.values(SALE_TYPE).map((saleType) => ({
       id: `${documentType}:${saleType}`,
@@ -25,7 +25,7 @@ const documentOptions: DocumentOption[] = Object.values(DOCUMENT_TYPE)
     }))
   ))
 
-async function getCashiers () {
+export async function getCashiers () {
   const cashiers: SelectOption[] = [
     {
       id: 'cashier-fallback',

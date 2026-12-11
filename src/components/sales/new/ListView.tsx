@@ -23,6 +23,8 @@ import { ProductInfo } from './list/ProductInfo'
 import { DeleteProduct } from './list/DeleteProduct'
 import { getProducts } from '@/components/products/ProductsView'
 import { DEFAULT_DISCOUNT_TYPE } from '@/constants/currencyConstants'
+import { useMobileStore } from '@/stores/mobileStore'
+import { MobileListView } from '@/components/responsive/MobileListView'
 
 export interface ListedItem extends Omit<SaleDetail, 'saleId' | 'currency' | 'snapshot'> {
   product: ProductWithCodes
@@ -49,6 +51,8 @@ export function ListView () {
 
   const [page, setPage] = useState(1)
   const [searchListPage, setSearchListPage] = useState(1)
+
+  const isMobile = useMobileStore((state) => state.isMobile)
 
   function whenToFocus () {
     return !useNewSaleStore.getState().isCheckoutModalOpen
@@ -99,6 +103,15 @@ export function ListView () {
   useEffect(() => {
     getProducts().then((products) => products && setProducts(products))
   }, [])
+  
+  if (isMobile) {
+    return (
+      <MobileListView
+        listedItems={listedItems}
+        onAddProduct={handleAddProduct}
+      />
+    )
+  }
   
   return <>
     <Keybinds keys='Escape' onBind={() => (document.activeElement as any)?.blur()} hidden />
