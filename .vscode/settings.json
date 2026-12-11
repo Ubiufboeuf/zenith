@@ -23,6 +23,7 @@
     "dashboard",
     "currencies",
     "ui",
-    "linter"
+    "linter",
+    "compat"
   ]
 }
