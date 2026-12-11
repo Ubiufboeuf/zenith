@@ -26,8 +26,17 @@ export function StockSection () {
         Stock
       </span>
       <div class='flex flex-col gap-4'>
-        <div class='flex flex-wrap gap-2'>
+        <div class='mobile:hidden flex flex-wrap gap-2'>
           <span class='w-full text-xs text-base-content/50 font-semibold'>Nivel</span>
+          { levels.map(({ id, label, color }) => (
+            <label key={id} class={`btn not-has-checked:btn-soft btn-${color} flex-1`}>
+              <input type='checkbox' hidden />
+              {label}
+            </label>
+          )) }
+        </div>
+        <span class='w-full text-xs text-base-content/50 font-semibold'>Nivel</span>
+        <div class='not-mobile:hidden grid grid-cols-2 gap-2'>
           { levels.map(({ id, label, color }) => (
             <label key={id} class={`btn not-has-checked:btn-soft btn-${color} flex-1`}>
               <input type='checkbox' hidden />

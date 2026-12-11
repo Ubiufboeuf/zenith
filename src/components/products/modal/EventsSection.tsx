@@ -118,7 +118,7 @@ export function EventsSection () {
         <div class='flex-1' />
       </div>
       <div class='flex flex-col gap-3'>
-        <div class='flex justify-between gap-3'>
+        <div class='flex flex-col sm:flex-row sm:justify-between gap-3'>
           <label class='flex flex-col gap-1 w-full'>
             <span class='text-xs text-base-content/50 font-semibold'>Tipo de evento</span>
             <Select options={eventTypes} class='select-sm' />
