@@ -361,3 +361,11 @@ export const IconTheme = ({ theme }: { theme: 'light' | 'dark' }) => (
     <path d={THEME_PATHS[theme]} />
   </Svg>
 )
+
+export const IconArrowLeft = () => (
+  <Svg>
+    <path d='M5 12l14 0' />
+    <path d='M5 12l6 6' />
+    <path d='M5 12l6 -6' />
+  </Svg>
+)

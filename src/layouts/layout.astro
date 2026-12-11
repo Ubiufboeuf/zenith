@@ -3,6 +3,7 @@ import '../styles/global.css'
 import Sidebar from '@/components/ui/sidebar/Sidebar.astro'
 import Header from '@/components/ui/header/Header.astro'
 import { themes } from '@/components/ui/Themes'
+import { CheckIsMobile } from '@/components/responsive/CheckIsMobile'
 
 interface Props {
 	title?: string
@@ -42,7 +43,6 @@ const imageURL = "https://zenith-delta-dusky.vercel.app/preview.webp";
 
 <html
   lang='es'
-  class='overflow-hidden'
   data-sidebar={sidebar ? 'true' : 'false'}
   data-device-type={deviceType}
   data-theme={theme}
@@ -103,6 +103,8 @@ const imageURL = "https://zenith-delta-dusky.vercel.app/preview.webp";
     class='flex flex-col overflow-y-auto bg-base-200'
     style={`scrollbar-gutter: ${scrollbarGutter === 'both' ? 'stable both-edges' : scrollbarGutter}`}
   >
+    <CheckIsMobile client:load />
+
     <Header />
     <div class={`relative flex flex-1 min-w-0 ${containerClass || 'min-h-0'}`}>
       <Sidebar initialTheme={theme} />
