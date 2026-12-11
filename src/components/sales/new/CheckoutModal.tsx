@@ -2,6 +2,8 @@ import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { IconDownload, IconPlus, IconPrinter, IconX } from '@/components/ui/Icons'
 import { useNewSaleStore } from '@/stores/newSaleStore'
+import { useMobileStore } from '@/stores/mobileStore'
+import { MobileCheckout } from '@/components/responsive/MobileCheckout'
 import type { TargetedMouseEvent } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { CheckoutPayment } from './checkout/CheckoutPayment'
@@ -24,6 +26,7 @@ interface Props {
 export function CheckoutModal ({ beforeCheckout }: Props) {
   const modalRef = useRef<HTMLDialogElement>(null)
   const saveLock = useRef(false)
+  const isMobile = useMobileStore((state) => state.isMobile)
 
   const ensureDraftId = useNewSaleStore((state) => state.ensureDraftId)
 
@@ -32,6 +35,7 @@ export function CheckoutModal ({ beforeCheckout }: Props) {
 
   const saleCurrency = useNewSaleStore((state) => state.currency)
   const total = useNewSaleStore((state) => state.total)
+  const canCheckout = useNewSaleStore((state) => state.listedItems.some((item) => item.enabled))
 
   const payments = useNewSaleStore((state) => state.payments)
   const addPayment = useNewSaleStore((state) => state.addPayment)
@@ -84,14 +88,14 @@ export function CheckoutModal ({ beforeCheckout }: Props) {
   }
 
   async function handleSave (exitAfterSave = false) {
-    if (saveLock.current || notEnoughPayments) return
+    if (saveLock.current || notEnoughPayments || !canCheckout) return
 
     saveLock.current = true
     setSaveStatus('loading')
     setSaveError('')
 
     const draftId = ensureDraftId()
-    
+
     try {
       await beforeCheckout()
       await checkout(draftId)
@@ -119,7 +123,7 @@ export function CheckoutModal ({ beforeCheckout }: Props) {
     } catch (error) {
       console.error(error)
     }
-    
+
     setSaveStatus('success')
 
     if (exitAfterSave) {
@@ -136,15 +140,167 @@ export function CheckoutModal ({ beforeCheckout }: Props) {
     } else if (!isCheckoutModalOpen && modal.open) {
       modal.close()
     }
-  }, [isCheckoutModalOpen])
+  }, [isCheckoutModalOpen, isMobile])
 
   useEffect(() => {
     setRest(rest)
   }, [rest, setRest])
 
+  const paymentCards = payments.map((payment, idx) => (
+    <CheckoutPayment
+      key={`checkout-payment-${payment.id}`}
+      payment={payment}
+      idx={idx}
+      mobile={isMobile}
+    />
+  ))
+
+  const paymentSummary = (
+    <>
+      <div class='w-full h-fit flex items-center justify-between gap-2 flex-wrap'>
+        <span class='text-base-content/50'>
+          Suma de pagos
+        </span>
+
+        <span class='font-semibold'>
+          {displayPaymentsAmount}
+        </span>
+      </div>
+
+      <div class={`${rest >= 0 ? 'ok' : ''} w-full h-fit flex items-center justify-between gap-2 flex-wrap text-error [.ok]:text-accent`}>
+        <span>
+          {rest < 0 ? 'Faltan' : 'Vuelto'}
+        </span>
+
+        <span class='font-semibold' title={restTitle}>
+          {displayRest}{hasResidualRest ? '...' : ''}
+        </span>
+      </div>
+    </>
+  )
+
+  const saveActions = (
+    <>
+      { saveStatus === 'uncertain' ? (
+        <>
+          <div class='rounded-lg bg-warning/10 text-warning p-3 text-sm'>
+            <p class='font-semibold mb-1'>
+              No se pudo confirmar el guardado
+            </p>
+
+            <p>
+              Revisá el historial antes de repetir la venta.
+            </p>
+          </div>
+
+          <Button color='primary' onClick={exit}>
+            Revisar ventas
+          </Button>
+        </>
+      ) : (
+        <>
+          { saveError && (
+            <div
+              role='alert'
+              class='rounded-lg bg-error/10 text-error p-3 text-sm'
+            >
+              {saveError}
+            </div>
+          ) }
+
+          <div class='w-full flex items-center gap-2'>
+            <Button
+              fill='soft'
+              shape='square'
+              title='Imprimir'
+              disabled={saveStatus === 'loading'}
+            >
+              <Icon class='size-5'>
+                <IconPrinter />
+              </Icon>
+            </Button>
+
+            <Button
+              fill='soft'
+              shape='square'
+              title='Descargar copia'
+              disabled={saveStatus === 'loading'}
+            >
+              <Icon class='size-5'>
+                <IconDownload />
+              </Icon>
+            </Button>
+
+            { saveStatus === 'success' ? (
+              <Button
+                color='secondary'
+                fill='soft'
+                class='flex-1'
+                onClick={() => location.reload()}
+              >
+                <Icon class='size-5'>
+                  <IconPlus />
+                </Icon>
+
+                <span>Nueva venta</span>
+              </Button>
+            ) : (
+              <SaveSale
+                color='secondary'
+                fill='soft'
+                class='flex-1'
+                state={saveStatus}
+                onSave={() => handleSave()}
+                disabled={notEnoughPayments || isLocked || !canCheckout}
+              >
+                Guardar
+              </SaveSale>
+            ) }
+          </div>
+
+          { saveStatus === 'success' ? (
+            <Button
+              color='primary'
+              class='w-full'
+              onClick={exit}
+            >
+              Volver a ventas
+            </Button>
+          ) : (
+            <SaveSale
+              color='primary'
+              class='w-full'
+              state={saveStatus}
+              onSave={() => handleSave(true)}
+              disabled={notEnoughPayments || isLocked || !canCheckout}
+            >
+              Guardar y salir
+            </SaveSale>
+          ) }
+        </>
+      ) }
+    </>
+  )
+
+  if (isMobile) {
+    return (
+      <MobileCheckout
+        modalRef={modalRef}
+        displayTotal={displayTotal}
+        isLocked={isLocked}
+        paymentCards={paymentCards}
+        paymentSummary={paymentSummary}
+        saveActions={saveActions}
+        onClose={handleClose}
+        onAddPayment={createPayment}
+      />
+    )
+  }
+
   return (
     <dialog
       ref={modalRef}
+      aria-label='Cobrar venta'
       class='fixed inset-0 m-0 h-screen max-h-none w-screen max-w-none open:flex items-center justify-center bg-black/30 outline-0'
       onClick={handleExitModal}
       onCancel={(event) => {
@@ -180,13 +336,7 @@ export function CheckoutModal ({ beforeCheckout }: Props) {
           </div>
 
           <div class='flex flex-col h-fit w-full flex-1 gap-3 pb-6'>
-            { payments.map((payment, idx) => (
-              <CheckoutPayment
-                key={`checkout-payment-${payment.id}`}
-                payment={payment}
-                idx={idx}
-              />
-            )) }
+            {paymentCards}
           </div>
         </fieldset>
 
@@ -219,127 +369,12 @@ export function CheckoutModal ({ beforeCheckout }: Props) {
 
           {/* Pagos y vuelto */}
           <div class='w-full h-fit flex flex-col gap-2 py-6'>
-            <div class='w-full h-fit flex items-center justify-between gap-2 flex-wrap'>
-              <span class='text-base-content/50'>
-                Suma de pagos
-              </span>
-
-              <span class='font-semibold'>
-                {displayPaymentsAmount}
-              </span>
-            </div>
-
-            <div class={`${rest >= 0 ? 'ok' : ''} w-full h-fit flex items-center justify-between gap-2 flex-wrap text-error [.ok]:text-accent`}>
-              <span>
-                {rest < 0 ? 'Faltan' : 'Vuelto'}
-              </span>
-
-              <span class='font-semibold' title={restTitle}>
-                {displayRest}{hasResidualRest ? '...' : ''}
-              </span>
-            </div>
+            {paymentSummary}
           </div>
 
           {/* Acciones de guardado */}
           <div class='w-full h-fit flex flex-col gap-2 py-6 mt-auto border-t border-base-content/20'>
-            { saveStatus === 'uncertain' ? (
-              <>
-                <div class='rounded-lg bg-warning/10 text-warning p-3 text-sm'>
-                  <p class='font-semibold mb-1'>
-                    No se pudo confirmar el guardado
-                  </p>
-
-                  <p>
-                    Revisá el historial antes de repetir la venta.
-                  </p>
-                </div>
-
-                <Button color='primary' onClick={exit}>
-                  Revisar ventas
-                </Button>
-              </>
-            ) : (
-              <>
-                { saveError && (
-                  <div
-                    role='alert'
-                    class='rounded-lg bg-error/10 text-error p-3 text-sm'
-                  >
-                    {saveError}
-                  </div>
-                ) }
-
-                <div class='w-full flex items-center gap-2'>
-                  <Button
-                    fill='soft'
-                    shape='square'
-                    title='Imprimir'
-                    disabled={saveStatus === 'loading'}
-                  >
-                    <Icon class='size-5'>
-                      <IconPrinter />
-                    </Icon>
-                  </Button>
-
-                  <Button
-                    fill='soft'
-                    shape='square'
-                    title='Descargar copia'
-                    disabled={saveStatus === 'loading'}
-                  >
-                    <Icon class='size-5'>
-                      <IconDownload />
-                    </Icon>
-                  </Button>
-
-                  { saveStatus === 'success' ? (
-                    <Button
-                      color='secondary'
-                      fill='soft'
-                      class='flex-1'
-                      onClick={() => location.reload()}
-                    >
-                      <Icon class='size-5'>
-                        <IconPlus />
-                      </Icon>
-
-                      <span>Nueva venta</span>
-                    </Button>
-                  ) : (
-                    <SaveSale
-                      color='secondary'
-                      fill='soft'
-                      class='flex-1'
-                      state={saveStatus}
-                      onSave={() => handleSave()}
-                      disabled={notEnoughPayments || isLocked}
-                    >
-                      Guardar
-                    </SaveSale>
-                  ) }
-                </div>
-
-                { saveStatus === 'success' ? (
-                  <Button
-                    color='primary'
-                    class='w-full'
-                    onClick={exit}
-                  >
-                    Volver a ventas
-                  </Button>
-                ) : (
-                  <SaveSale
-                    color='primary'
-                    class='w-full'
-                    state={saveStatus}
-                    onSave={() => handleSave(true)}
-                    disabled={notEnoughPayments || isLocked}
-                  >
-                    Guardar y salir
-                  </SaveSale>
-                ) }
-              </>
-            ) }
+            {saveActions}
           </div>
         </div>
       </div>

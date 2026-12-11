@@ -1,3 +1,4 @@
+import { MobileCheckoutPayment } from '@/components/responsive/MobileCheckoutPayment'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { IconCash, IconSend, IconTrash } from '@/components/ui/Icons'
@@ -22,13 +23,14 @@ const paymentOptions: SelectOption[] = [
 interface Props {
   payment: Payment
   idx: number
+  mobile?: boolean
 }
 
 const terminals: string[] = [
   'Terminal A - OCA'
 ]
 
-export function CheckoutPayment ({ idx, payment: { id, amountPaid, paymentMethod, currency } }: Props) {
+export function CheckoutPayment ({ idx, mobile = false, payment: { id, amountPaid, paymentMethod, currency } }: Props) {
   const updatePayment = useNewSaleStore((state) => state.updatePayment)
   const deletePayment = useNewSaleStore((state) => state.deletePayment)
   const rest = useNewSaleStore((state) => state.rest)
@@ -64,11 +66,11 @@ export function CheckoutPayment ({ idx, payment: { id, amountPaid, paymentMethod
     setAmount(String(fromMinorUnits(newAmount)))
     updatePayment(id, { amountPaid: newAmount, currency })
   }
-  
+
   function removePayment () {
     deletePayment(id)
   }
-  
+
   function handleInput (event: TargetedInputEvent<HTMLInputElement>) {
     const { value } = event.currentTarget
     setAmount(value)
@@ -100,7 +102,29 @@ export function CheckoutPayment ({ idx, payment: { id, amountPaid, paymentMethod
         : ''
     })
   }, [amountPaid])
-  
+
+  if (mobile) {
+    return (
+      <MobileCheckoutPayment
+        idx={idx}
+        paymentMethod={paymentMethod}
+        currency={currency}
+        amount={amount}
+        rest={rest}
+        needsAPos={needsAPos}
+        paymentOptions={paymentOptions}
+        terminals={terminals}
+        currencyRef={currencyRef}
+        amountRef={amountRef}
+        handleFillRest={handleFillRest}
+        removePayment={removePayment}
+        handleInput={handleInput}
+        handleChangeMethod={handleChangeMethod}
+        handleChangeCurrency={handleChangeCurrency}
+      />
+    )
+  }
+
   return (
     <div class='card w-full h-fit flex flex-col gap-3 p-4 bg-base-200'>
       <div class='h-fit w-full flex items-center gap-2'>
