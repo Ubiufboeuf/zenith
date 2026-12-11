@@ -6,7 +6,9 @@ import { ProductCard } from '../products/ProductCard'
 import { Button } from '../ui/Button'
 import { MobileProductSearch } from './MobileProductSearch'
 import { Icon } from '../ui/Icon'
-import { IconSearch } from '../ui/Icons'
+import { IconScan, IconSearch } from '../ui/Icons'
+import { useState } from 'preact/hooks'
+import { BarcodeScanner } from '../ui/BarcodeScanner'
 
 interface Props {
   listedItems: ListedItem[]
@@ -21,18 +23,48 @@ export function MobileListView ({ listedItems, onAddProduct }: Props) {
   const saleCurrency = useNewSaleStore((state) => state.currency)
   const openCheckoutModal = useNewSaleStore((state) => state.openCheckoutModal)
 
+  const [scanning, setScanning] = useState(false)
+  const [scanFeedback, setScanFeedback] = useState('')
+
+  function handleScan (code: string) {
+    const products = useNewSaleStore.getState().products
+    const matches = products.filter((product) =>
+      product.codes.some((entry) => entry?.code === code)
+    )
+
+    if (matches.length !== 1) {
+      setScanFeedback(matches.length
+        ? 'El código corresponde a más de un producto. Selecciónalo manualmente.'
+        : 'No se encontró ningún producto con este código.')
+      return
+    }
+
+    onAddProduct(matches[0].id)
+    setScanning(false)
+  }
+
   const displayTotal = getAmountToDisplayFromDefaultCurrency(total, saleCurrency, 2, 2)
   
+  if (scanning && newSalePanel === 'products') {
+    return (
+      <BarcodeScanner
+        onScan={handleScan}
+        feedback={scanFeedback}
+        onClose={() => setScanning(false)}
+      />
+    )
+  }
+
   if (newSalePanel === 'search') {
     return <MobileProductSearch onAddProduct={onAddProduct} />
   }
   
   return (
     <section class='w-full h-full flex flex-col gap-2' hidden={newSalePanel !== 'products'}>
-      <div class='px-2'>
+      <div class='px-2 flex items-center gap-2'>
         <button
           type='button'
-          class='input w-full shrink-0 cursor-pointer text-left'
+          class='input flex-1 min-w-0 cursor-pointer text-left'
           onClick={() => setNewSalePanel('search')}
         >
           <Icon class='size-4 opacity-50'>
@@ -43,6 +75,18 @@ export function MobileListView ({ listedItems, onAddProduct }: Props) {
             Busca por código, nombre, marca...
           </span>
         </button>
+        <Button
+          shape='square'
+          fill='soft'
+          class='shrink-0'
+          title='Escanear código'
+          onClick={() => {
+            setScanFeedback('')
+            setScanning(true)
+          }}
+        >
+          <Icon class='size-5'><IconScan /></Icon>
+        </Button>
       </div>
       <div class='w-full h-full overflow-y-auto px-2 pt-2'>
         <div class='h-full min-h-fit w-full flex flex-col gap-2'>
