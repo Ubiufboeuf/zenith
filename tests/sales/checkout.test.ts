@@ -1,3 +1,4 @@
+import { v4 } from 'uuid'
 import 'fake-indexeddb/auto'
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { checkout, retryPendingSale } from '@/lib/sales/checkout'
@@ -38,11 +39,11 @@ beforeEach(async () => {
     true
   )
 
-  const productId = crypto.randomUUID()
+  const productId = v4()
 
   useNewSaleStore.setState({
     listedItems: [{
-      id: crypto.randomUUID(),
+      id: v4(),
       productId,
       quantity: 1,
       unitPriceAtMoment: 10000,
@@ -66,7 +67,7 @@ beforeEach(async () => {
       }
     }],
     payments: [{
-      id: crypto.randomUUID(),
+      id: v4(),
       paymentMethod: 'CASH',
       currency: DEFAULT_CURRENCY,
       amountPaid: 10000
@@ -80,8 +81,8 @@ afterAll(() => {
 
 describe('Registro de ventas', () => {
   test('Persiste la operación antes de enviarla', async () => {
-    const draftId = crypto.randomUUID()
-    const saleId = crypto.randomUUID()
+    const draftId = v4()
+    const saleId = v4()
 
     mockFetchImplementation(async (_, options) => {
       const pending = await getPendingSales()
@@ -125,7 +126,7 @@ describe('Registro de ventas', () => {
     }))
 
     await expect(
-      checkout(crypto.randomUUID())
+      checkout(v4())
     ).rejects.toBeInstanceOf(SaleRejectedError)
 
     expect(await getPendingSales()).toHaveLength(0)
@@ -140,7 +141,7 @@ describe('Registro de ventas', () => {
     }))
 
     await expect(
-      checkout(crypto.randomUUID())
+      checkout(v4())
     ).rejects.toBeInstanceOf(SaleConflictError)
 
     expect(await getPendingSales()).toHaveLength(1)
@@ -154,7 +155,7 @@ describe('Registro de ventas', () => {
     }))
 
     await expect(
-      checkout(crypto.randomUUID())
+      checkout(v4())
     ).rejects.toBeInstanceOf(SaleResultUnknownError)
 
     expect(await getPendingSales()).toHaveLength(1)
@@ -166,7 +167,7 @@ describe('Registro de ventas', () => {
     )
 
     await expect(
-      checkout(crypto.randomUUID())
+      checkout(v4())
     ).rejects.toBeInstanceOf(SaleResultUnknownError)
 
     expect(await getPendingSales()).toHaveLength(1)
@@ -178,14 +179,14 @@ describe('Registro de ventas', () => {
     }))
 
     await expect(
-      checkout(crypto.randomUUID())
+      checkout(v4())
     ).rejects.toBeInstanceOf(SaleResultUnknownError)
 
     expect(await getPendingSales()).toHaveLength(1)
   })
 
   test('No vuelve a enviar un borrador pendiente', async () => {
-    const draftId = crypto.randomUUID()
+    const draftId = v4()
 
     fetchMock.mockRejectedValue(
       new Error('Error de conexión')
@@ -204,7 +205,7 @@ describe('Registro de ventas', () => {
   })
   
   test('Elimina el borrador al confirmar la venta', async () => {
-    const draftId = crypto.randomUUID()
+    const draftId = v4()
     const now = new Date().toISOString()
 
     await saveSaleDraft({
@@ -216,7 +217,7 @@ describe('Registro de ventas', () => {
 
     fetchMock.mockResolvedValue(Response.json({
       success: true,
-      saleId: crypto.randomUUID()
+      saleId: v4()
     }))
 
     await checkout(draftId)
@@ -226,7 +227,7 @@ describe('Registro de ventas', () => {
   })
 
   test('Conserva el borrador ante un rechazo inicial', async () => {
-    const draftId = crypto.randomUUID()
+    const draftId = v4()
     const now = new Date().toISOString()
 
     const draft = {
@@ -253,7 +254,7 @@ describe('Registro de ventas', () => {
   })
 
   test('Conserva el borrador hasta confirmar una operación incierta', async () => {
-    const draftId = crypto.randomUUID()
+    const draftId = v4()
     const now = new Date().toISOString()
 
     const draft = {
@@ -275,7 +276,7 @@ describe('Registro de ventas', () => {
 
     fetchMock.mockResolvedValue(Response.json({
       success: true,
-      saleId: crypto.randomUUID()
+      saleId: v4()
     }))
 
     await retryPendingSale(pending.requestId)
@@ -290,7 +291,7 @@ describe('Recuperación de ventas pendientes', () => {
     fetchMock.mockRejectedValue(new Error('Sin conexión'))
 
     await expect(
-      checkout(crypto.randomUUID())
+      checkout(v4())
     ).rejects.toBeInstanceOf(SaleResultUnknownError)
 
     const pending = (await getPendingSales())[0]
@@ -304,7 +305,7 @@ describe('Recuperación de ventas pendientes', () => {
 
   test('Recupera la operación utilizando sus datos originales', async () => {
     const pending = await createUncertainSale()
-    const saleId = crypto.randomUUID()
+    const saleId = v4()
 
     useNewSaleStore.setState(
       useNewSaleStore.getInitialState(),
@@ -362,7 +363,7 @@ describe('Recuperación de ventas pendientes', () => {
 
   test('No envía operaciones inexistentes', async () => {
     await expect(
-      retryPendingSale(crypto.randomUUID())
+      retryPendingSale(v4())
     ).rejects.toThrow()
 
     expect(fetchMock).not.toHaveBeenCalled()

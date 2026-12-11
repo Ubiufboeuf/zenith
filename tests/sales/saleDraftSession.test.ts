@@ -1,3 +1,4 @@
+import { v4 } from 'uuid'
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { getSessionDraftId, setSessionDraftId, clearSessionDraftId } from '@/lib/sales/saleDraftSession'
 import { useNewSaleStore } from '@/stores/newSaleStore'
@@ -25,7 +26,7 @@ describe('Identidad de sesión de ventas', () => {
 
   test('Permite almacenar y recuperar el identificador', () => {
     const storage = createSessionStorage()
-    const draftId = crypto.randomUUID()
+    const draftId = v4()
 
     setSessionDraftId(draftId, storage)
 
@@ -34,8 +35,8 @@ describe('Identidad de sesión de ventas', () => {
 
   test('Permite cambiar el borrador activo', () => {
     const storage = createSessionStorage()
-    const first = crypto.randomUUID()
-    const second = crypto.randomUUID()
+    const first = v4()
+    const second = v4()
 
     setSessionDraftId(first, storage)
     setSessionDraftId(second, storage)
@@ -45,7 +46,7 @@ describe('Identidad de sesión de ventas', () => {
 
   test('Permite limpiar el identificador activo', () => {
     const storage = createSessionStorage()
-    const draftId = crypto.randomUUID()
+    const draftId = v4()
 
     setSessionDraftId(draftId, storage)
     clearSessionDraftId(draftId, storage)
@@ -55,10 +56,10 @@ describe('Identidad de sesión de ventas', () => {
 
   test('No elimina el identificador de otro borrador', () => {
     const storage = createSessionStorage()
-    const draftId = crypto.randomUUID()
+    const draftId = v4()
 
     setSessionDraftId(draftId, storage)
-    clearSessionDraftId(crypto.randomUUID(), storage)
+    clearSessionDraftId(v4(), storage)
 
     expect(getSessionDraftId(storage)).toBe(draftId)
   })
@@ -67,8 +68,8 @@ describe('Identidad de sesión de ventas', () => {
     const firstStorage = createSessionStorage()
     const secondStorage = createSessionStorage()
 
-    const first = crypto.randomUUID()
-    const second = crypto.randomUUID()
+    const first = v4()
+    const second = v4()
 
     setSessionDraftId(first, firstStorage)
     setSessionDraftId(second, secondStorage)
@@ -105,7 +106,7 @@ describe('Identidad de la venta en el store', () => {
     const { setDraftId, ensureDraftId } =
       useNewSaleStore.getState()
 
-    const draftId = crypto.randomUUID()
+    const draftId = v4()
 
     setDraftId(draftId)
 

@@ -1,3 +1,4 @@
+import { v4 } from 'uuid'
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import type { SaleDraft } from '@/types/sales/saleDraftTypes'
 import type { PendingSale } from '@/types/sales/pendingSaleTypes'
@@ -36,7 +37,7 @@ export async function initializeSaleDraft (storage?: Parameters<typeof getSessio
     }
   }
 
-  const draftId = crypto.randomUUID()
+  const draftId = v4()
   const now = new Date().toISOString()
 
   const draft: SaleDraft = {

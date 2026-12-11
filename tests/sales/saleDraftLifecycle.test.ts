@@ -1,3 +1,4 @@
+import { v4 } from 'uuid'
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
@@ -55,10 +56,10 @@ async function initializeDraft () {
 }
 
 function addProduct () {
-  const productId = crypto.randomUUID()
+  const productId = v4()
 
   useNewSaleStore.getState().setListedItems([{
-    id: crypto.randomUUID(),
+    id: v4(),
     productId,
     quantity: 1,
     unitPriceAtMoment: 10000,
@@ -157,7 +158,7 @@ describe('Ciclo de vida de borradores', () => {
   })
 
   test('Reemplaza un identificador inexistente', async () => {
-    const previousId = crypto.randomUUID()
+    const previousId = v4()
 
     setSessionDraftId(previousId, storage)
 
@@ -182,7 +183,7 @@ describe('Ciclo de vida de borradores', () => {
         generalDiscount: 15,
         currency: 'USD',
         payments: [{
-          id: crypto.randomUUID(),
+          id: v4(),
           paymentMethod: 'CASH',
           currency: 'EUR',
           amountPaid: 1000
@@ -213,7 +214,7 @@ describe('Ciclo de vida de borradores', () => {
     const draft = await createDraft()
 
     const pending = {
-      requestId: crypto.randomUUID(),
+      requestId: v4(),
       draftId: draft.draftId,
       createdAt: new Date().toISOString(),
       payload: {} as SalePayload

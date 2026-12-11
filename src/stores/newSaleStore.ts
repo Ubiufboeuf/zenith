@@ -1,3 +1,4 @@
+import { v4 } from 'uuid'
 import type { ListedItem } from '@/components/sales/new/ListView'
 import { DEFAULT_CURRENCY, DEFAULT_DISCOUNT_TYPE } from '@/constants/currencyConstants'
 import { DOCUMENT_TYPE, SALE_TYPE } from '@/constants/saleConstants'
@@ -71,7 +72,7 @@ export const useNewSaleStore = create<NewSaleStore>((set, get) => ({
 
     if (existing) return existing
 
-    const draftId = crypto.randomUUID()
+    const draftId = v4()
 
     set({ draftId })
 

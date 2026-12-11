@@ -1,3 +1,4 @@
+import { v4 } from 'uuid'
 import type { SalePayload } from '@/types/sales/saleTypes'
 import { createSale, SaleRejectedError, SaleResultUnknownError } from '../api'
 import { addPendingSale, completePendingSale, deletePendingSale, getPendingSale, getPendingSaleByDraftId } from './pendingSales'
@@ -143,7 +144,7 @@ export async function checkout (draftId: string) {
   const payload = buildSalePayload(draft)
 
   const pendingSale: PendingSale = {
-    requestId: crypto.randomUUID(),
+    requestId: v4(),
     draftId,
     createdAt: new Date().toISOString(),
     payload

@@ -1,3 +1,4 @@
+import { v4 } from 'uuid'
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, test } from 'bun:test'
 import {
@@ -11,8 +12,8 @@ import type { PendingSale } from '@/types/sales/pendingSaleTypes'
 import type { SalePayload } from '@/types/sales/saleTypes'
 
 function createPendingSale (
-  draftId: string = crypto.randomUUID(),
-  requestId: string = crypto.randomUUID()
+  draftId: string = v4(),
+  requestId: string = v4()
 ): PendingSale {
   return {
     requestId,
@@ -80,7 +81,7 @@ describe('Persistencia de ventas pendientes', () => {
   })
 
   test('Impide registrar simultáneamente el mismo borrador', async () => {
-    const draftId = crypto.randomUUID()
+    const draftId = v4()
 
     const results = await Promise.allSettled([
       addPendingSale(createPendingSale(draftId)),

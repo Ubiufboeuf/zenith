@@ -1,3 +1,4 @@
+import { v4 } from 'uuid'
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, test } from 'bun:test'
@@ -12,13 +13,13 @@ function createSaleDraft (): SaleDraft {
   const now = new Date().toISOString()
 
   return {
-    draftId: crypto.randomUUID(),
+    draftId: v4(),
     createdAt: now,
     updatedAt: now,
     data: {
       listedItems: [],
       payments: [{
-        id: crypto.randomUUID(),
+        id: v4(),
         paymentMethod: 'CASH',
         amountPaid: 15000,
         currency: DEFAULT_CURRENCY
@@ -90,7 +91,7 @@ describe('Persistencia de borradores de ventas', () => {
 
   test('Devuelve undefined para un borrador inexistente', async () => {
     expect(
-      await getSaleDraft(crypto.randomUUID())
+      await getSaleDraft(v4())
     ).toBeUndefined()
   })
 
@@ -98,7 +99,7 @@ describe('Persistencia de borradores de ventas', () => {
     const draft = createSaleDraft()
 
     await saveSaleDraft(draft)
-    await deleteSaleDraft(crypto.randomUUID())
+    await deleteSaleDraft(v4())
 
     expect(await getSaleDrafts()).toEqual([draft])
   })
@@ -112,8 +113,8 @@ describe('Migración de la base de datos de ventas', () => {
 
     try {
       const pending: PendingSale = {
-        requestId: crypto.randomUUID(),
-        draftId: crypto.randomUUID(),
+        requestId: v4(),
+        draftId: v4(),
         createdAt: new Date().toISOString(),
         payload: {} as SalePayload
       }
