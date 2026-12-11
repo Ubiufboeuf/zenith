@@ -2,7 +2,6 @@
 import '../styles/global.css'
 import Sidebar from '@/components/ui/sidebar/Sidebar.astro'
 import Header from '@/components/ui/header/Header.astro'
-import { TabBar } from '@/components/ui/tabBar/TabBar'
 import { themes } from '@/components/ui/Themes'
 
 interface Props {
@@ -14,7 +13,6 @@ interface Props {
 }
 
 const { title, scrollbarGutter = 'auto', class: className = 'flex flex-col', containerClass = '', sidebar = true } = Astro.props
-const currentPath = Astro.url.pathname
 
 const savedTheme = Astro.cookies.get('_znt-thm')?.value
 const theme = savedTheme && themes.includes(savedTheme)
@@ -53,7 +51,7 @@ const imageURL = "https://zenith-delta-dusky.vercel.app/preview.webp";
 		<meta charset='utf-8' />
 		<link rel='icon' type='image/svg+xml' href='/favicon.svg' />
 		<link rel='icon' href='/favicon.ico' />
-		<meta name='viewport' content='width=device-width' />
+    <meta name='viewport' content='width=device-width, initial-scale=1' />
 		<title>{pageTitle}</title>
 
 		<meta name="description" content={description} />
@@ -101,16 +99,18 @@ const imageURL = "https://zenith-delta-dusky.vercel.app/preview.webp";
       }
     </script>
 	</head>
-  <body class='flex flex-col overflow-y-auto bg-base-200' style={`scrollbar-gutter: ${scrollbarGutter === 'both' ? 'stable both-edges' : scrollbarGutter}`}>
+  <body
+    class='flex flex-col overflow-y-auto bg-base-200'
+    style={`scrollbar-gutter: ${scrollbarGutter === 'both' ? 'stable both-edges' : scrollbarGutter}`}
+  >
     <Header />
     <div class={`relative flex flex-1 min-w-0 ${containerClass || 'min-h-0'}`}>
-      { deviceType === 'desktop' && <Sidebar initialTheme={theme} /> }
-      <div class='flex flex-col flex-1 min-w-0 min-h-0 sidebar:md:ml-sidebar'>
+      <Sidebar initialTheme={theme} />
+      <div class='flex flex-col flex-1 min-w-0 min-h-0 sidebar:lg:ml-sidebar'>
         <main class={`${className} flex-1 w-full min-h-0 min-w-0 mx-auto`}>
           <slot />
         </main>
       </div>
     </div>
-    <TabBar currentPath={currentPath} client:load />
   </body>
 </html>

@@ -13,7 +13,7 @@ export function KPICard ({ title, value: content, subtext, trend, color, icon: K
   const iconColor = (color ? COLORS[color] : '') || color
 
   return (
-    <article class={`${className} relative card h-full w-full flex flex-col justify-between overflow-hidden p-4 px-5 gap-1 border border-base-content/20 bg-base-100`}>
+    <article class={`${className} mobile:hidden relative card h-full w-full flex flex-col justify-between overflow-hidden p-4 px-5 gap-1 border border-base-content/20 bg-base-100`}>
       <div class={`${isLoadingContent ? '' : 'hide'} group absolute inset-0 h-full w-full bg-base-300 transition-all duration-300 transition-discrete opacity-100 [.hide]:opacity-0`} hidden={!isLoadingContent}>
         <Icon class={`${iconColor} size-5 animate-pulse absolute right-1/2 top-1/2 -translate-y-1/2 translate-x-1/2 group-[.hide]:right-5 group-[.hide]:top-4 group-[.hide]:translate-[none] transition-all`}>
           <KpiIcon />

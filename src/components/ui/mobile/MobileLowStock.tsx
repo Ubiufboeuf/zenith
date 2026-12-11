@@ -2,7 +2,6 @@ import { _low_stock_mocked_products, getMargin, getShortCategory, getStockSeveri
 import { Icon } from '../Icon'
 import { IconAlert, IconCritical, IconPackage } from '../Icons'
 
-
 const products = _low_stock_mocked_products
   .filter((p) => p.stock <= p.warningStock)
   .toSorted((a, b) => {
@@ -64,7 +63,7 @@ export function MobileLowStock () {
               
             return (
               <li key={`low-stock-${id}`} class='list-row items-center'>
-                <div class='flex flex-col items-center'>
+                <div class='flex flex-row gap-4 items-center'>
                   <span class={`${state} badge badge-sm [.critic]:badge-error [.warning]:badge-warning [.normal]:badge-soft`}>{stock}</span>
                   <span class='text-base-content/50 list-col-grow'>({shortCategory})</span>
                 </div>

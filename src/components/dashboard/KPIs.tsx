@@ -13,7 +13,7 @@ export function KPIs () {
   }, [])
 
   return (
-    <div class='h-29.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 flex-wrap items-center gap-4 mobile:gap-2'>
+    <div class='grid auto-rows-29.5 mobile:auto-rows-18 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-4'>
       <KPIWidget id='today-sales' />
       <KPIWidget id='transactions' />
       <KPIWidget id='active-products' />
