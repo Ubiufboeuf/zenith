@@ -2,6 +2,7 @@ import type { UISizes } from '@/types/uiTypes'
 import type { TargetedInputEvent } from 'preact'
 
 interface InputProps {
+  value?: string | number
   label?: string
   placeholder?: string
   step?: string | number
@@ -28,7 +29,7 @@ export const TEXT_SIZES: Record<UISizes, string> = {
   xl: 'text-xl'
 }
 
-export function NumberInput ({ label, min, max, placeholder, step, size, class: className = '', onInput }: InputProps) {
+export function NumberInput ({ value, label, min, max, placeholder, step, size, class: className = '', onInput }: InputProps) {
   const inputSize = size ? INPUT_SIZES[size] : ''
   const textSize = size ? TEXT_SIZES[size] : ''
 
@@ -37,6 +38,7 @@ export function NumberInput ({ label, min, max, placeholder, step, size, class: 
       { label && <span class={`${textSize} text-current font-semibold`}>{label}</span> }
       <input
         type='number'
+        value={value}
         step={step}
         min={min}
         max={max}

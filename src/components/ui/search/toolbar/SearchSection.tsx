@@ -7,7 +7,7 @@ import type { SearchSectionProps } from '@/types/ui/search/searchToolbarTypes'
 import { Keybinds } from '../../Keybinds'
 import { useRef } from 'preact/hooks'
 
-export function SearchSection ({ id, class: className = '', placeholder, onSearch }: SearchSectionProps) {
+export function SearchSection ({ id, class: className = '', placeholder, filterModal, onSearch }: SearchSectionProps) {
   const handleInput = (event: TargetedEvent<HTMLInputElement>) => onSearch(event.currentTarget.value)
   const inputRef = useRef<HTMLInputElement>(null)
   
@@ -26,7 +26,7 @@ export function SearchSection ({ id, class: className = '', placeholder, onSearc
         />
         <Keybinds keys='escape' onBind={() => inputRef.current?.blur()} hidden />
       </div>
-      <Filters />
+      { filterModal && <Filters modal={filterModal} /> }
       <SearchOptions />
     </section>
   )

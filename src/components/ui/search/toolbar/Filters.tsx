@@ -1,16 +1,16 @@
-import { closeAllModals, MODALS, openModal } from '@/stores/modalStore'
+import { closeAllModals, openModal } from '@/stores/modalStore'
 import { Button } from '../../Button'
 import { Icon } from '../../Icon'
 import { IconFilter } from '../../Icons'
 import { useEffect, useRef } from 'preact/hooks'
 import { waterfall } from '@/events/emitter'
 
-export function Filters () {
+export function Filters ({ modal }: { modal: string }) {
   const filterButtonRef = useRef<HTMLElement>()
   
   function showFiltersModal () {
     closeAllModals()
-    openModal(MODALS.FILTER_PRODUCTS)
+    openModal(modal)
   }
 
   async function focusFilterButton () {
@@ -30,8 +30,8 @@ export function Filters () {
   }
 
   useEffect(() => {
-    return waterfall.on('close-modal:filter-products', focusFilterButton)
-  }, [])
+    return waterfall.on(`close-modal:${modal}`, focusFilterButton)
+  }, [modal])
 
   return (
     <Button id='filter-button' fill='outline' class='bg-base-100 not-sm:btn-square not-hover:border-base-content/20' onClick={showFiltersModal}>

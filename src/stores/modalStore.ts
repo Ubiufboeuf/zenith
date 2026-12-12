@@ -1,7 +1,8 @@
 import { waterfall } from '@/events/emitter'
 
 export const MODALS = {
-  FILTER_PRODUCTS: 'filter-products'
+  FILTER_PRODUCTS: 'filter-products',
+  FILTER_SALES: 'filter-sales'
 } as const
 
 const modals = new Map<string, HTMLDialogElement>()

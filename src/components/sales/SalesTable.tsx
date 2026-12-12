@@ -13,6 +13,7 @@ interface Props {
   sales: Sale[]
   query: string
   results: Sale[] | null
+  loading: boolean
 }
 
 const columns: TableColumn<Sale>[] = [
@@ -109,55 +110,20 @@ const columns: TableColumn<Sale>[] = [
   }
 ]
 
-export function SalesTable ({ sales, results }: Props) {
-  const [isLoadingSales, setIsLoadingSales] = useState(true)
-  const [data, setData] = useState(sales)
+export function SalesTable ({ sales, results, loading }: Props) {
+  const data = results ?? sales
 
-  async function loadSales (sales: Sale[]) {
-    setIsLoadingSales(false)
-    setData(sales)
-  }
-
-  function handleResults (results: Sale[] | null) {
-    const resultsDefined = results
-    console.log({ resultsDefined })
-    
-    if (!resultsDefined) {
-      setData(sales)
-      return
-    }
-    
-    const hasResults = results.length > 0
-    console.log({ hasResults })
-
-    if (!hasResults) {
-      setData([])
-      return
-    }
-    
-    setData(results)
-  }
-
-  useEffect(() => {
-    if (!sales.length) return
-
-    loadSales(sales)
-  }, [sales])
-
-  useEffect(() => {
-    handleResults(results)
-  }, [results])
-  
   return (
     <div class='relative w-full flex-1 min-h-0 min-w-0 overflow-hidden'>
       <div
-        class={`${isLoadingSales ? '' : 'hide'} absolute z-10 h-full w-full flex items-center justify-center flex-1 rounded-lg border border-base-content/20 bg-base-300 transition-all duration-300 transition-discrete opacity-100 [.hide]:opacity-0`}
-        hidden={!isLoadingSales}
+        class={`${loading ? '' : 'hide'} absolute z-10 h-full w-full flex items-center justify-center flex-1 rounded-lg border border-base-content/20 bg-base-300 transition-all duration-300 transition-discrete opacity-100 [.hide]:opacity-0`}
+        hidden={!loading}
       >
         <Icon class='size-12 text-gray-400 animate-pulse'>
           <IconTable />
         </Icon>
       </div>
+
       <Table
         id='sales-table'
         columns={columns}
@@ -165,6 +131,12 @@ export function SalesTable ({ sales, results }: Props) {
         class='h-full w-full text-sm rounded-lg *:rounded-lg border border-base-content/20 bg-base-100 [&_.group:hover_.body-row]:bg-base-200 [&_.body-row]:transition-colors'
         stickyHeader
       />
+
+      { !loading && data.length === 0 && (
+        <div class='absolute inset-0 flex items-center justify-center pointer-events-none text-sm text-base-content/50'>
+          No se encontraron resultados
+        </div>
+      ) }
     </div>
   )
 }

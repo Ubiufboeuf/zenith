@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'preact/hooks'
 import { ProductsTable } from './ProductsTable'
-import { SearchProducts } from './SearchProducts'
 import type { ProductWithCodes } from '@/types/products/productTypes'
-import { FilterProductsModal } from './FilterProductsModal'
 import { API_URL } from '@/constants/envConstants'
 import { structureProductByApiProduct } from '@/lib/api'
+import { useMemo, useState } from 'preact/hooks'
+import { useFilteredList } from '@/hooks/useFilteredList'
+import { SearchSection } from '../ui/search/toolbar/SearchSection'
+import { lakeSearch } from '@/lib/search/lake/products'
+import { MODALS } from '@/stores/modalStore'
+import { FilterProductsModal } from './FilterProductsModal'
 
 export async function getProducts (): Promise<ProductWithCodes[] | undefined> {
   let data
@@ -47,35 +50,59 @@ export async function getProducts (): Promise<ProductWithCodes[] | undefined> {
 
 export function ProductsView () {
   const [searchQuery, setSearchQuery] = useState('')
-  const [results, setResults] = useState<ProductWithCodes[] | null>(null)
-  
-  const [products, setProducts] = useState<ProductWithCodes[]>([])
 
-  async function loadProducts () {
-    const products = await getProducts()
-    if (!products || products.length === 0) return
+  const { items: products, unfilteredItems, loading, error, load } = useFilteredList('products', structureProductByApiProduct)
 
-    setProducts(products)
-  }
+  const sortedProducts = useMemo(() => {
+    return [...products].sort((a, b) => {
+      const codeA = a.codes.find((code) => code?.isMain)?.code ?? ''
+      const codeB = b.codes.find((code) => code?.isMain)?.code ?? ''
 
-  useEffect(() => {
-    loadProducts()
-  }, [])
+      return codeA.localeCompare(codeB)
+    })
+  }, [products])
+
+  const results = useMemo(() => {
+    return searchQuery.trim()
+      ? lakeSearch(sortedProducts, searchQuery)
+      : null
+  }, [sortedProducts, searchQuery])
+
+  const categories = useMemo(() => {
+    return [...new Set(
+      unfilteredItems.map((product) => product.category).filter(Boolean)
+    )].sort()
+  }, [unfilteredItems])
+
+  const brands = useMemo(() => {
+    return [...new Set(
+      unfilteredItems.map((product) => product.brand).filter(Boolean)
+    )].sort()
+  }, [unfilteredItems])
 
   return (
     <>
-      <SearchProducts
-        products={products}
-        query={searchQuery}
-        setResults={setResults}
+      <SearchSection
+        id='search-products'
+        placeholder='Busca por título, categoría, código...'
         onSearch={setSearchQuery}
+        filterModal={MODALS.FILTER_PRODUCTS}
       />
+
+      { error && <span class='text-sm text-error'>{error}</span> }
+
       <ProductsTable
-        products={products}
+        products={sortedProducts}
         query={searchQuery}
         results={results}
+        loading={loading}
       />
-      <FilterProductsModal />
+
+      <FilterProductsModal
+        onApply={load}
+        categories={categories}
+        brands={brands}
+      />
     </>
   )
 }
