@@ -5,7 +5,8 @@ import { structureProductByApiProduct } from '@/lib/api'
 import { useMemo, useState } from 'preact/hooks'
 import { useFilteredList } from '@/hooks/useFilteredList'
 import { SearchSection } from '../ui/search/toolbar/SearchSection'
-import { lakeSearch } from '@/lib/search/lake/products'
+import { createProductSearch } from '@/lib/search/lake/products'
+import { useLakeSearch } from '@/hooks/useLakeSearch'
 import { MODALS } from '@/stores/modalStore'
 import { FilterProductsModal } from './FilterProductsModal'
 
@@ -74,11 +75,7 @@ export function ProductsView () {
     })
   }, [products])
 
-  const results = useMemo(() => {
-    return searchQuery.trim()
-      ? lakeSearch(sortedProducts, searchQuery)
-      : null
-  }, [sortedProducts, searchQuery])
+  const { results, searching } = useLakeSearch(sortedProducts, searchQuery, createProductSearch)
 
   const categories = useMemo(() => {
     return [...new Set(
@@ -107,7 +104,7 @@ export function ProductsView () {
         products={sortedProducts}
         query={searchQuery}
         results={results}
-        loading={loading}
+        loading={loading || searching}
       />
 
       <FilterProductsModal

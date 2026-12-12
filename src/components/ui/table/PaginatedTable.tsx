@@ -19,12 +19,15 @@ export function PaginatedTable<T> ({ id, columns, data, loading, resetKey }: Pro
   return (
     <div class='relative w-full flex-1 min-h-0 min-w-0 overflow-hidden' aria-busy={loading}>
       <div
-        class={`${loading ? '' : 'hide'} absolute inset-0 z-10 flex items-center justify-center rounded-lg border border-base-content/20 bg-base-300 transition-all duration-300 transition-discrete opacity-100 [.hide]:opacity-0`}
+        class={`${loading ? '' : 'hide'} absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-lg border border-base-content/20 bg-base-300 transition-all duration-300 transition-discrete opacity-100 [.hide]:opacity-0`}
         hidden={!loading}
       >
         <Icon class='size-12 text-gray-400 animate-pulse'>
           <IconTable />
         </Icon>
+        <span class='text-sm text-base-content/60'>
+          Cargando...
+        </span>
       </div>
 
       <Table

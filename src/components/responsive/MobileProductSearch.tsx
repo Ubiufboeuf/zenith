@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'preact/hooks'
+import { useState } from 'preact/hooks'
 import { useMobileStore } from '@/stores/mobileStore'
 import { useNewSaleStore } from '@/stores/newSaleStore'
-import { lakeSearch } from '@/lib/search/lake/products'
+import { createProductSearch } from '@/lib/search/lake/products'
+import { useLakeSearch } from '@/hooks/useLakeSearch'
 import { formatCurrency } from '@/utils/currencies'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -18,7 +19,7 @@ export function MobileProductSearch ({ onAddProduct }: Props) {
   const products = useNewSaleStore((state) => state.products)
   const [query, setQuery] = useState('')
 
-  const results = useMemo(() => lakeSearch(products, query), [products, query])
+  const { results } = useLakeSearch(products, query, createProductSearch)
   const pagination = usePagination(results, query)
 
   function handleAddProduct (id: string) {

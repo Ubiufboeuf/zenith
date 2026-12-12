@@ -8,6 +8,7 @@
         "@astrojs/preact": "6.0.1",
         "@astrojs/sitemap": "^3.7.4",
         "@astrojs/vercel": "^11.0.4",
+        "@mangufaf/lake": "1.1.0",
         "@tailwindcss/vite": "4.3.2",
         "@zxing/browser": "^0.2.1",
         "@zxing/library": "^0.23.0",
@@ -324,6 +325,8 @@
     "@jridgewell/sourcemap-codec": ["@jridgewell/sourcemap-codec@1.5.5", "", {}, "sha512-cYQ9310grqxueWbl+WuIUIaiUaDcj7WOq5fVhEljNVgRfOUhY9fy2zTvfoqWsnebh8Sl70VScFbICvJnLKB0Og=="],
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
+
+    "@mangufaf/lake": ["@mangufaf/lake@1.1.0", "", {}, "sha512-b+b8Ls3DQmS+1hwX9GZmuwtByuw0ppBMipj02uE/iCaq4x2NMEh/CumAioOT8iN9P261Zu24zQVz366j6uXVwg=="],
 
     "@mapbox/node-pre-gyp": ["@mapbox/node-pre-gyp@2.0.3", "", { "dependencies": { "consola": "^3.2.3", "detect-libc": "^2.0.0", "https-proxy-agent": "^7.0.5", "node-fetch": "^2.6.7", "nopt": "^8.0.0", "semver": "^7.5.3", "tar": "^7.4.0" }, "bin": { "node-pre-gyp": "bin/node-pre-gyp" } }, "sha512-uwPAhccfFJlsfCxMYTwOdVfOz3xqyj8xYL3zJj8f0pb30tLohnnFPhLuqp4/qoEz8sNxe4SESZedcBojRefIzg=="],
 

@@ -11,7 +11,8 @@ import { SearchBar } from '@/components/ui/search/simple/SearchBar'
 import { Keybinds } from '@/components/ui/Keybinds'
 import { Pagination } from '@/components/ui/search/Pagination'
 import { usePagination } from '@/hooks/usePagination'
-import { lakeSearch } from '@/lib/search/lake/products'
+import { createProductSearch } from '@/lib/search/lake/products'
+import { useLakeSearch } from '@/hooks/useLakeSearch'
 import type { SaleDetail } from '@/types/sales/saleTypes'
 import { v4 } from 'uuid'
 import { useNewSaleStore } from '@/stores/newSaleStore'
@@ -55,16 +56,15 @@ export function ListView () {
   const [query, setQuery] = useState('')
   const [codeQuery, setCodeQuery] = useState('')
 
-  const results = useMemo(() => {
+  const filteredProducts = useMemo(() => {
     const code = codeQuery.trim().toLowerCase()
 
-    const filtered = code
-      ? products.filter((product) => product.codes.some((entry) => entry?.code.toLowerCase().startsWith(code)))
-      : products
+    if (!code) return products
 
-    return lakeSearch(filtered, query)
-  }, [products, query, codeQuery])
+    return products.filter((product) => product.codes.some((entry) => entry?.code.toLowerCase().startsWith(code)))
+  }, [products, codeQuery])
 
+  const { results } = useLakeSearch(filteredProducts, query, createProductSearch)
   const pagination = usePagination(results, JSON.stringify([query, codeQuery]))
 
   const isMobile = useMobileStore((state) => state.isMobile)
@@ -207,7 +207,7 @@ export function ListView () {
           <strong class='font-semibold text-base-content/80'>Buscar</strong>
           <Keybinds keys='F2' onBind={() => setPage(2)} when={whenToFocus} />
         </Button>
-        
+
         { page === 2 && (
           <Pagination
             page={pagination.page}

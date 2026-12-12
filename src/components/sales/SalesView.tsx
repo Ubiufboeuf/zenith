@@ -4,7 +4,8 @@ import { structureSaleByApiSale } from '@/lib/api'
 import { useFilteredList } from '@/hooks/useFilteredList'
 import { SearchSection } from '../ui/search/toolbar/SearchSection'
 import { ListFiltersModal } from '../ui/modal/ListFiltersModal'
-import { lakeSearch } from '@/lib/search/lake/sales'
+import { createSaleSearch } from '@/lib/search/lake/sales'
+import { useLakeSearch } from '@/hooks/useLakeSearch'
 import { MODALS } from '@/stores/modalStore'
 
 export function SalesView () {
@@ -23,11 +24,7 @@ export function SalesView () {
     })
   }, [sales])
 
-  const results = useMemo(() => {
-    return searchQuery.trim()
-      ? lakeSearch(sortedSales, searchQuery)
-      : null
-  }, [sortedSales, searchQuery])
+  const { results, searching } = useLakeSearch(sortedSales, searchQuery, createSaleSearch)
 
   return (
     <>
@@ -44,7 +41,7 @@ export function SalesView () {
         sales={sortedSales}
         query={searchQuery}
         results={results}
-        loading={loading}
+        loading={loading || searching}
       />
 
       <ListFiltersModal
