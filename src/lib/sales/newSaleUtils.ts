@@ -42,6 +42,27 @@ export function calculatePaymentsTotal (payments: Pick<Payment, 'amountPaid' | '
   )
 }
 
+export function calculatePaymentAmountToCoverRest (payments: Payment[], paymentId: string, total: number): number {
+  const payment = payments.find((p) => p.id === paymentId)
+  if (!payment) throw new Error('No se encontró el pago')
+
+  const rest = calculatePaymentsTotal(payments) - total
+  if (rest >= 0) return payment.amountPaid
+
+  const missingAmount = convertToCurrency(-rest, DEFAULT_CURRENCY, payment.currency)
+  let amountPaid = payment.amountPaid + Math.round(missingAmount)
+
+  const updatedPayments = payments.map((p) =>
+    p.id === paymentId ? { ...p, amountPaid } : p
+  )
+
+  if (calculatePaymentsTotal(updatedPayments) < total) {
+    amountPaid += 1
+  }
+
+  return amountPaid
+}
+
 export function calculateSaleSummary (listedItems: ListedItem[], generalDiscount: number, generalDiscountType: DiscountType, currency: Currency) {
   let rawSubtotal = 0
   let rawItemsTotal = 0

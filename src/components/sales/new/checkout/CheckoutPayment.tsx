@@ -3,9 +3,8 @@ import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { IconCash, IconSend, IconTrash } from '@/components/ui/Icons'
 import { Select, type SelectOption } from '@/components/ui/Select'
-import { CURRENCIES, DEFAULT_CURRENCY } from '@/constants/currencyConstants'
-import { convertToCurrency } from '@/lib/currencies'
-import { calculatePaymentsTotal } from '@/lib/sales/newSaleUtils'
+import { CURRENCIES } from '@/constants/currencyConstants'
+import { calculatePaymentAmountToCoverRest } from '@/lib/sales/newSaleUtils'
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import type { Currency } from '@/types/currencyTypes'
 import type { Payment } from '@/types/sales/saleTypes'
@@ -48,23 +47,10 @@ export function CheckoutPayment ({ idx, mobile = false, payment: { id, amountPai
     if (rest >= 0) return
 
     const { payments, total } = useNewSaleStore.getState()
-    const currency = currencyRef.current!.value as Currency
-    const missingAmount = convertToCurrency(-rest, DEFAULT_CURRENCY, currency)
-
-    let newAmount = amountPaid + Math.round(missingAmount)
-
-    const updatedPayments = payments.map((p) =>
-      p.id === id
-        ? { ...p, amountPaid: newAmount, currency }
-        : p
-    )
-
-    if (calculatePaymentsTotal(updatedPayments) < Number(total)) {
-      newAmount += 1
-    }
+    const newAmount = calculatePaymentAmountToCoverRest(payments, id, Number(total))
 
     setAmount(String(fromMinorUnits(newAmount)))
-    updatePayment(id, { amountPaid: newAmount, currency })
+    updatePayment(id, { amountPaid: newAmount })
   }
 
   function removePayment () {
