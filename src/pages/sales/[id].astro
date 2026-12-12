@@ -8,7 +8,7 @@ const { id } = Astro.params
 if (!id) return Astro.redirect('/sales')
 ---
 
-<Layout class='flex flex-row' sidebar={false}>
+<Layout class='flex flex-row mobile:flex-col mobile:overflow-y-auto' sidebar={false}>
   <LoadSale id={id} client:load />
   <SaleView client:load />
   <DetailsPanel client:load />
