@@ -19,7 +19,7 @@ export function MobileProductSearch ({ onAddProduct }: Props) {
   const products = useNewSaleStore((state) => state.products)
   const [query, setQuery] = useState('')
 
-  const { results } = useLakeSearch(products, query, createProductSearch)
+  const { results, searching } = useLakeSearch(products, query, createProductSearch)
   const pagination = usePagination(results, query)
 
   function handleAddProduct (id: string) {
@@ -58,7 +58,11 @@ export function MobileProductSearch ({ onAddProduct }: Props) {
         </span>
       </div>
 
-      <div class='flex-1 min-h-0 overflow-y-auto px-2 pb-4'>
+      <div
+        class='flex-1 min-h-0 overflow-y-auto px-2 pb-4'
+        aria-busy={searching}
+        inert={searching}
+      >
         <div class='flex flex-col gap-2'>
           {pagination.rows.map((product) => {
             const { id, title, subtitle, codes, salePrice, saleCurrency, stock } = product
@@ -99,6 +103,7 @@ export function MobileProductSearch ({ onAddProduct }: Props) {
           total={pagination.total}
           onPageChange={pagination.changePage}
           onPageSizeChange={pagination.changePageSize}
+          disabled={searching}
         />
       </footer>
     </section>

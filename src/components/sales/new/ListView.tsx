@@ -61,10 +61,10 @@ export function ListView () {
 
     if (!code) return products
 
-    return products.filter((product) => product.codes.some((entry) => entry?.code.toLowerCase().startsWith(code)))
+    return products.filter((product) => product.codes.some((entry) => entry?.code.toLowerCase().includes(code)))
   }, [products, codeQuery])
 
-  const { results } = useLakeSearch(filteredProducts, query, createProductSearch)
+  const { results, searching } = useLakeSearch(filteredProducts, query, createProductSearch)
   const pagination = usePagination(results, JSON.stringify([query, codeQuery]))
 
   const isMobile = useMobileStore((state) => state.isMobile)
@@ -154,7 +154,11 @@ export function ListView () {
             onSearch={setCodeQuery}
           />
         </div>
-        <div class='flex-1 w-full overflow-y-auto rounded-lg border border-base-content/20 bg-base-100'>
+        <div
+          class='flex-1 w-full overflow-y-auto rounded-lg border border-base-content/20 bg-base-100'
+          aria-busy={searching}
+          inert={searching}
+        >
           { pagination.rows.map(({ id, title, subtitle, salePrice, saleCurrency, codes, provider, stock }) => {
             const mainCode = codes.find((c) => c?.isMain)?.code
 
@@ -184,7 +188,7 @@ export function ListView () {
               </Button>
             )
           }) }
-          { results.length === 0 && (
+          { !searching && results.length === 0 && (
             <div class='p-8 text-center text-sm text-base-content/50'>
               No se encontraron productos
             </div>
@@ -218,6 +222,7 @@ export function ListView () {
             total={pagination.total}
             onPageChange={pagination.changePage}
             onPageSizeChange={pagination.changePageSize}
+            disabled={searching}
           />
         ) }
       </div>

@@ -11,6 +11,7 @@ interface Props {
   query: string
   results: Sale[] | null
   loading: boolean
+  searching: boolean
 }
 
 const columns: TableColumn<Sale>[] = [
@@ -89,13 +90,14 @@ const columns: TableColumn<Sale>[] = [
   }
 ]
 
-export function SalesTable ({ sales, results, query, loading }: Props) {
+export function SalesTable ({ sales, results, query, loading, searching }: Props) {
   return (
     <PaginatedTable
       id='sales-table'
       columns={columns}
       data={results ?? sales}
       loading={loading}
+      searching={searching}
       resetKey={query}
     />
   )

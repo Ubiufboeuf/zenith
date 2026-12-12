@@ -104,7 +104,8 @@ export function ProductsView () {
         products={sortedProducts}
         query={searchQuery}
         results={results}
-        loading={loading || searching}
+        loading={loading}
+        searching={searching}
       />
 
       <FilterProductsModal

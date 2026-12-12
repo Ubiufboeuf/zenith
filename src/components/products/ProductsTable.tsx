@@ -74,15 +74,17 @@ interface Props {
   query: string
   results: ProductWithCodes[] | null
   loading: boolean
+  searching: boolean
 }
 
-export function ProductsTable ({ products, results, query, loading }: Props) {
+export function ProductsTable ({ products, results, query, loading, searching }: Props) {
   return (
     <PaginatedTable
       id='products-table'
       columns={columns}
       data={results ?? products}
       loading={loading}
+      searching={searching}
       resetKey={query}
     />
   )

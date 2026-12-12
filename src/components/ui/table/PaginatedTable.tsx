@@ -10,14 +10,19 @@ interface Props<T> {
   columns: TableColumn<T>[]
   data: T[]
   loading: boolean
+  searching: boolean
   resetKey?: string
 }
 
-export function PaginatedTable<T> ({ id, columns, data, loading, resetKey }: Props<T>) {
+export function PaginatedTable<T> ({ id, columns, data, loading, searching, resetKey }: Props<T>) {
   const { rows, page, pageCount, pageSize, start, end, total, changePage, changePageSize } = usePagination(data, resetKey)
 
   return (
-    <div class='relative w-full flex-1 min-h-0 min-w-0 overflow-hidden' aria-busy={loading}>
+    <div
+      class='relative w-full flex-1 min-h-0 min-w-0 overflow-hidden'
+      aria-busy={loading || searching}
+      inert={searching}
+    >
       <div
         class={`${loading ? '' : 'hide'} absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-lg border border-base-content/20 bg-base-300 transition-all duration-300 transition-discrete opacity-100 [.hide]:opacity-0`}
         hidden={!loading}
@@ -37,7 +42,7 @@ export function PaginatedTable<T> ({ id, columns, data, loading, resetKey }: Pro
         class='h-full w-full text-sm rounded-lg overflow-hidden border border-base-content/20 bg-base-100 [&_.group:hover_.body-row]:bg-base-200 [&_.body-row]:transition-colors'
         stickyHeader
         resetScrollOnDataChange
-        emptyMessage={loading ? undefined : 'No se encontraron resultados'}
+        emptyMessage={loading || searching ? undefined : 'No se encontraron resultados'}
         footerContent={(
           <Pagination
             page={page}

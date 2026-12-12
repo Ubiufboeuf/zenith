@@ -41,7 +41,8 @@ export function SalesView () {
         sales={sortedSales}
         query={searchQuery}
         results={results}
-        loading={loading || searching}
+        loading={loading}
+        searching={searching}
       />
 
       <ListFiltersModal

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import { useLayoutEffect, useMemo, useState } from 'preact/hooks'
 
 type Search<T> = (query: string) => Promise<T[]>
 type SearchFactory<T> = (items: T[]) => Search<T>
@@ -11,14 +11,18 @@ interface SearchState<T> {
 
 export function useLakeSearch<T> (items: T[], query: string, createSearch: SearchFactory<T>) {
   const search = useMemo(() => createSearch(items), [items, createSearch])
-  const emptyResults = useMemo<T[]>(() => [], [])
   const [state, setState] = useState<SearchState<T> | null>(null)
 
   const normalizedQuery = query.trim()
-  const isCurrent = state?.search === search && state?.query === normalizedQuery
+  const hasPreviousResults = state?.search === search
+  const isCurrent = hasPreviousResults && state.query === normalizedQuery
+  const searching = Boolean(normalizedQuery && !isCurrent)
 
-  useEffect(() => {
-    if (!normalizedQuery) return
+  useLayoutEffect(() => {
+    if (!normalizedQuery) {
+      setState(null)
+      return
+    }
 
     let cancelled = false
 
@@ -39,7 +43,7 @@ export function useLakeSearch<T> (items: T[], query: string, createSearch: Searc
   }, [search, normalizedQuery])
 
   return {
-    results: !normalizedQuery ? items : isCurrent ? state.results : emptyResults,
-    searching: Boolean(normalizedQuery && !isCurrent)
+    results: normalizedQuery && hasPreviousResults ? state.results : items,
+    searching
   }
 }
