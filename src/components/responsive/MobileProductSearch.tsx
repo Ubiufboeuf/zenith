@@ -6,6 +6,8 @@ import { formatCurrency } from '@/utils/currencies'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { IconArrowLeft, IconPlus, IconSearch, IconX } from '../ui/Icons'
+import { Pagination } from '../ui/search/Pagination'
+import { usePagination } from '@/hooks/usePagination'
 
 interface Props {
   onAddProduct: (id: string) => void
@@ -17,6 +19,7 @@ export function MobileProductSearch ({ onAddProduct }: Props) {
   const [query, setQuery] = useState('')
 
   const results = useMemo(() => lakeSearch(products, query), [products, query])
+  const pagination = usePagination(results, query)
 
   function handleAddProduct (id: string) {
     onAddProduct(id)
@@ -56,7 +59,7 @@ export function MobileProductSearch ({ onAddProduct }: Props) {
 
       <div class='flex-1 min-h-0 overflow-y-auto px-2 pb-4'>
         <div class='flex flex-col gap-2'>
-          {results.map((product) => {
+          {pagination.rows.map((product) => {
             const { id, title, subtitle, codes, salePrice, saleCurrency, stock } = product
             const mainCode = codes.find((code) => code?.isMain)?.code
 
@@ -82,13 +85,21 @@ export function MobileProductSearch ({ onAddProduct }: Props) {
               </button>
             )
           })}
-          {!results.length && (
-            <div class='py-12 text-center text-sm text-base-content/60'>
-              {query.trim() ? 'No se encontraron productos.' : 'No hay productos disponibles.'}
-            </div>
-          )}
         </div>
       </div>
+
+      <footer class='shrink-0 border-t border-base-content/20 bg-base-100'>
+        <Pagination
+          page={pagination.page}
+          pageCount={pagination.pageCount}
+          pageSize={pagination.pageSize}
+          start={pagination.start}
+          end={pagination.end}
+          total={pagination.total}
+          onPageChange={pagination.changePage}
+          onPageSizeChange={pagination.changePageSize}
+        />
+      </footer>
     </section>
   )
 }

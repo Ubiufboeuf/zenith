@@ -1,13 +1,10 @@
-import { useEffect, useState } from 'preact/hooks'
-import { Icon } from '../ui/Icon'
-import { IconTable } from '../ui/Icons'
-import { Table } from '../ui/table/Table'
 import type { Sale } from '@/types/sales/saleTypes'
 import type { TableColumn } from '@/types/ui/tableTypes'
 import { formatDate } from '@/utils/time'
 import { formatCurrency } from '@/utils/currencies'
 import { getPaymentStatusColor, getSaleDocumentColor, getSaleStatusColor } from '@/utils/color'
 import { getPaymentStatusLabel, getSaleDocumentLabel, getSaleStatusLabel } from '@/utils/labels'
+import { PaginatedTable } from '../ui/table/PaginatedTable'
 
 interface Props {
   sales: Sale[]
@@ -55,27 +52,9 @@ const columns: TableColumn<Sale>[] = [
     header: 'Cliente',
     width: '1fr',
     align: 'center',
-    render: ({ clientId }) => {
-      if (!clientId) return '—'
-
-      const [clientName, setClientName] = useState<string | undefined>()
-
-      async function getClient (clientId: string | null) {
-        if (!clientId) return
-        return { name: 'Pepito Martínez' }
-      }
-      
-      async function loadClientName () {
-        const client = await getClient(clientId)
-        setClientName(client?.name)
-      }
-      
-      useEffect(() => {
-        loadClientName()
-      }, [])
-      
-      return <strong class='font-semibold text-base-content'>{clientName}</strong>
-    }
+    render: ({ clientId }) => clientId
+      ? <strong class='font-semibold text-base-content'>Pepito Martínez</strong>
+      : '—'
   },
   {
     key: 'status',
@@ -110,33 +89,14 @@ const columns: TableColumn<Sale>[] = [
   }
 ]
 
-export function SalesTable ({ sales, results, loading }: Props) {
-  const data = results ?? sales
-
+export function SalesTable ({ sales, results, query, loading }: Props) {
   return (
-    <div class='relative w-full flex-1 min-h-0 min-w-0 overflow-hidden'>
-      <div
-        class={`${loading ? '' : 'hide'} absolute z-10 h-full w-full flex items-center justify-center flex-1 rounded-lg border border-base-content/20 bg-base-300 transition-all duration-300 transition-discrete opacity-100 [.hide]:opacity-0`}
-        hidden={!loading}
-      >
-        <Icon class='size-12 text-gray-400 animate-pulse'>
-          <IconTable />
-        </Icon>
-      </div>
-
-      <Table
-        id='sales-table'
-        columns={columns}
-        data={data}
-        class='h-full w-full text-sm rounded-lg *:rounded-lg border border-base-content/20 bg-base-100 [&_.group:hover_.body-row]:bg-base-200 [&_.body-row]:transition-colors'
-        stickyHeader
-      />
-
-      { !loading && data.length === 0 && (
-        <div class='absolute inset-0 flex items-center justify-center pointer-events-none text-sm text-base-content/50'>
-          No se encontraron resultados
-        </div>
-      ) }
-    </div>
+    <PaginatedTable
+      id='sales-table'
+      columns={columns}
+      data={results ?? sales}
+      loading={loading}
+      resetKey={query}
+    />
   )
 }

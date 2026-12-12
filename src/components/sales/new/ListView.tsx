@@ -3,13 +3,15 @@ import { Table } from '@/components/ui/table/Table'
 import type { ProductWithCodes } from '@/types/products/productTypes'
 import type { TableColumn } from '@/types/ui/tableTypes'
 import { formatCurrency } from '@/utils/currencies'
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useMemo, useState } from 'preact/hooks'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { IconList, IconPlus, IconSearch } from '@/components/ui/Icons'
 import { SearchBar } from '@/components/ui/search/simple/SearchBar'
 import { Keybinds } from '@/components/ui/Keybinds'
-import { Pagination } from '@/components/products/Pagination'
+import { Pagination } from '@/components/ui/search/Pagination'
+import { usePagination } from '@/hooks/usePagination'
+import { lakeSearch } from '@/lib/search/lake/products'
 import type { SaleDetail } from '@/types/sales/saleTypes'
 import { v4 } from 'uuid'
 import { useNewSaleStore } from '@/stores/newSaleStore'
@@ -50,17 +52,25 @@ export function ListView () {
   const setListedItems = useNewSaleStore((state) => state.setListedItems)
 
   const [page, setPage] = useState(1)
-  const [searchListPage, setSearchListPage] = useState(1)
+  const [query, setQuery] = useState('')
+  const [codeQuery, setCodeQuery] = useState('')
+
+  const results = useMemo(() => {
+    const code = codeQuery.trim().toLowerCase()
+
+    const filtered = code
+      ? products.filter((product) => product.codes.some((entry) => entry?.code.toLowerCase().startsWith(code)))
+      : products
+
+    return lakeSearch(filtered, query)
+  }, [products, query, codeQuery])
+
+  const pagination = usePagination(results, JSON.stringify([query, codeQuery]))
 
   const isMobile = useMobileStore((state) => state.isMobile)
 
   function whenToFocus () {
     return !useNewSaleStore.getState().isCheckoutModalOpen
-  }
-  
-  function changePage (currentPage: number, newPage: number) {
-    console.log({ currentPage, newPage })
-    setSearchListPage(newPage)
   }
 
   function handleAddProduct (id: string) {
@@ -131,13 +141,23 @@ export function ListView () {
       </div>
       <div class='h-[calc(100%-48px)] flex flex-col gap-2' hidden={page !== 2}>
         <div class='flex items-center justify-between gap-2'>
-          <SearchBar placeholder='Busca por nombre, proveedor, marca...' class='flex-1' />
-          <SearchBar placeholder='Busca por código' />
+          <SearchBar
+            placeholder='Busca por nombre, proveedor, marca...'
+            class='flex-1'
+            value={query}
+            onSearch={setQuery}
+          />
+
+          <SearchBar
+            placeholder='Busca por código'
+            value={codeQuery}
+            onSearch={setCodeQuery}
+          />
         </div>
         <div class='flex-1 w-full overflow-y-auto rounded-lg border border-base-content/20 bg-base-100'>
-          { products.map(({ id, title, subtitle, salePrice, saleCurrency, codes, provider, stock }) => {
+          { pagination.rows.map(({ id, title, subtitle, salePrice, saleCurrency, codes, provider, stock }) => {
             const mainCode = codes.find((c) => c?.isMain)?.code
-            const unit = Math.random() > 0.5 ? 'un' : 'mts'
+
             return (
               <Button
                 key={`list-item-${id}`}
@@ -155,7 +175,7 @@ export function ListView () {
                   </span>
                 </div>
                 <div class='ml-auto flex items-center gap-4'>
-                  <span class='text-base-content/70'>{stock} {unit}</span>
+                  <span class='text-base-content/70'>{stock}</span>
                   <strong class='text-base-content font-semibold'>{formatCurrency(salePrice, saleCurrency)}</strong>
                 </div>
                 <Icon class='size-5 text-base-content opacity-70'>
@@ -164,6 +184,11 @@ export function ListView () {
               </Button>
             )
           }) }
+          { results.length === 0 && (
+            <div class='p-8 text-center text-sm text-base-content/50'>
+              No se encontraron productos
+            </div>
+          ) }
         </div>
       </div>
       <div class='flex items-center gap-2'>
@@ -182,25 +207,19 @@ export function ListView () {
           <strong class='font-semibold text-base-content/80'>Buscar</strong>
           <Keybinds keys='F2' onBind={() => setPage(2)} when={whenToFocus} />
         </Button>
-
-        <Pagination
-          showPerPage={20}
-          pages={3}
-          currentPage={searchListPage}
-
-          onClickPage={changePage}
-
-          buttons='always'
-          resultsInfo={{ found: 65, total: products.length }}
-
-          size='sm'
-          fill='soft'
-          color='primary'
-          
-          id='list-view'
-          class='w-full h-full text-sm'
-          hidden={page !== 2}
-        />
+        
+        { page === 2 && (
+          <Pagination
+            page={pagination.page}
+            pageCount={pagination.pageCount}
+            pageSize={pagination.pageSize}
+            start={pagination.start}
+            end={pagination.end}
+            total={pagination.total}
+            onPageChange={pagination.changePage}
+            onPageSizeChange={pagination.changePageSize}
+          />
+        ) }
       </div>
     </section>
   </>

@@ -10,42 +10,54 @@ import { MODALS } from '@/stores/modalStore'
 import { FilterProductsModal } from './FilterProductsModal'
 
 export async function getProducts (): Promise<ProductWithCodes[] | undefined> {
-  let data
+  const products: ProductWithCodes[] = []
+  const cursors = new Set<string>()
+
+  let cursor: string | null = null
+
   try {
-    const res = await fetch(`${API_URL}/products?limit=100&include=codes`)
-    data = await res.json()
+    do {
+      const params = new URLSearchParams({
+        limit: '100',
+        include: 'codes'
+      })
+
+      if (cursor) params.set('cursor', cursor)
+
+      const res = await fetch(`${API_URL}/products?${params}`)
+      const data = await res.json()
+
+      if (!res.ok || data.success !== true || !Array.isArray(data.products)) {
+        throw new Error(data.message ?? 'Error recuperando los productos')
+      }
+
+      for (const apiProduct of data.products) {
+        const product = structureProductByApiProduct(apiProduct)
+
+        if (product) products.push(product)
+      }
+
+      cursor = data.nextCursor ?? null
+
+      if (cursor !== null) {
+        if (typeof cursor !== 'string' || cursors.has(cursor)) {
+          throw new Error('Cursor inválido o repetido')
+        }
+
+        cursors.add(cursor)
+      }
+    } while (cursor !== null)
+
+    return products.sort((a, b) => {
+      const codeA = a.codes.find((code) => code?.isMain)?.code ?? ''
+      const codeB = b.codes.find((code) => code?.isMain)?.code ?? ''
+
+      return codeA.localeCompare(codeB)
+    })
   } catch (err) {
     console.error('Error recuperando los productos:', err)
+    return undefined
   }
-
-  if (!data || data.success !== true) {
-    return []
-  }
-  
-  const products: ProductWithCodes[] = []
-
-  for (const apiProduct of data.products) {
-    const product = structureProductByApiProduct(apiProduct)
-    if (!product) continue
-    products.push(product)
-  }
-
-  console.log(products)
-
-  if (products.length === 0) return []
-
-  const sortedProducts = products.sort((a, b) => {
-    const codeA = a.codes.find((c) => c?.isMain)?.code
-    const codeB = b.codes.find((c) => c?.isMain)?.code
-
-    if (!codeA || !codeB) return 0
-    if (codeA > codeB) return 1
-    if (codeA < codeB) return -1
-    return 0
-  })
-
-  
-  return sortedProducts
 }
 
 export function ProductsView () {

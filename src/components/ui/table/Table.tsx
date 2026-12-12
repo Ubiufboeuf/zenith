@@ -1,15 +1,24 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { TableProps } from '@/types/ui/tableTypes'
+import { useLayoutEffect, useRef } from 'preact/hooks'
 
-export function Table<T> ({ id: tableId, data, columns, getRowKey, class: className = '', stickyHeader, footer: Footer }: TableProps<T>) {
+export function Table<T> ({ id: tableId, data, columns, getRowKey, class: className = '', stickyHeader, footerContent, emptyMessage, resetScrollOnDataChange }: TableProps<T>) {
   const cols = columns.map((c) => c.width || 'auto').join(' ')
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const hasFooter = Boolean(footerContent)
+
+  useLayoutEffect(() => {
+    if (resetScrollOnDataChange && scrollRef.current) {
+      scrollRef.current.scrollTop = 0
+    }
+  }, [data, resetScrollOnDataChange])
 
   return (
     <div
       id={tableId}
-      class={`${className} ${Footer ? 'f' : ''} relative [.f]:grid grid-rows-[1fr_auto]`}
+      class={`${className} ${hasFooter ? 'f' : ''} relative [.f]:grid grid-rows-[minmax(0,1fr)_auto] grid-cols-[minmax(0,1fr)]`}
     >
-      <div class='h-full w-full overflow-auto scrollbar-gutter-stable bg-inherit'>
+      <div ref={scrollRef} class='relative h-full min-h-0 min-w-0 w-full overflow-auto scrollbar-gutter-stable bg-inherit'>
         <div
           class='h-fit w-full min-w-fit grid [&_.cell]:not-[.last-row]:border-b [&_.cell]:border-b-base-content/10 bg-inherit'
           style={{ gridTemplateColumns: cols }}
@@ -54,10 +63,15 @@ export function Table<T> ({ id: tableId, data, columns, getRowKey, class: classN
             ) 
           }) }
         </div>
+        { emptyMessage && data.length === 0 && (
+          <div class='absolute inset-0 flex items-center justify-center pointer-events-none text-sm text-base-content/50'>
+            {emptyMessage}
+          </div>
+        ) }
       </div>
-      { Footer && (
+      { hasFooter && (
         <footer class='h-fit w-full border-t border-base-content/20'>
-          <Footer />
+          {footerContent}
         </footer>
       ) }
     </div>
