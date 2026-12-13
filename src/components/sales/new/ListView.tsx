@@ -3,7 +3,7 @@ import { Table } from '@/components/ui/table/Table'
 import type { ProductWithCodes } from '@/types/products/productTypes'
 import type { TableColumn } from '@/types/ui/tableTypes'
 import { formatCurrency } from '@/utils/currencies'
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import { useCallback, useEffect, useMemo, useState } from 'preact/hooks'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { IconList, IconPlus, IconSearch } from '@/components/ui/Icons'
@@ -24,10 +24,11 @@ import { ToggleItem } from './list/ToggleItem'
 import { Quantity } from './list/Quantity'
 import { ProductInfo } from './list/ProductInfo'
 import { DeleteProduct } from './list/DeleteProduct'
-import { getProducts } from '@/components/products/ProductsView'
+import { getProducts } from '@/lib/api'
 import { DEFAULT_DISCOUNT_TYPE } from '@/constants/currencyConstants'
 import { useMobileStore } from '@/stores/mobileStore'
 import { MobileListView } from '@/components/responsive/MobileListView'
+import { registerSaleProductAction } from '@/lib/thunder/saleContext'
 
 export interface ListedItem extends Omit<SaleDetail, 'saleId' | 'currency' | 'snapshot'> {
   product: ProductWithCodes
@@ -50,7 +51,6 @@ export function ListView () {
   const products = useNewSaleStore((state) => state.products)
   const setProducts = useNewSaleStore((state) => state.setProducts)
   const listedItems = useNewSaleStore((state) => state.listedItems)
-  const setListedItems = useNewSaleStore((state) => state.setListedItems)
 
   const [page, setPage] = useState(1)
   const [query, setQuery] = useState('')
@@ -73,10 +73,13 @@ export function ListView () {
     return !useNewSaleStore.getState().isCheckoutModalOpen
   }
 
-  function handleAddProduct (id: string) {
+  const handleAddProduct = useCallback((id: string) => {
+    const { products, listedItems, setListedItems, isCheckoutModalOpen } = useNewSaleStore.getState()
+    if (isCheckoutModalOpen) return false
+
     const product = products.find((p) => p.id === id)
 
-    if (!product) return
+    if (!product) return false
 
     const existing = listedItems.find(
       (li) => li.product.id === id
@@ -108,7 +111,10 @@ export function ListView () {
     }
 
     setPage(1)
-  }
+    return true
+  }, [])
+
+  useEffect(() => registerSaleProductAction(handleAddProduct), [handleAddProduct])
 
   useEffect(() => {
     getProducts().then((products) => products && setProducts(products))

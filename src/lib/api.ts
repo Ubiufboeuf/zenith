@@ -109,3 +109,55 @@ export function structureProductByApiProduct (apiProduct: any): ProductWithCodes
     title: apiProduct.title
   }
 }
+
+export async function getProducts (signal?: AbortSignal): Promise<ProductWithCodes[] | undefined> {
+  const products: ProductWithCodes[] = []
+  const cursors = new Set<string>()
+
+  let cursor: string | null = null
+
+  try {
+    do {
+      const params = new URLSearchParams({
+        limit: '100',
+        include: 'codes'
+      })
+
+      if (cursor) params.set('cursor', cursor)
+
+      const res = await fetch(`${API_URL}/products?${params}`, { signal })
+      const data = await res.json()
+
+      if (!res.ok || data.success !== true || !Array.isArray(data.products)) {
+        throw new Error(data.message ?? 'Error recuperando los productos')
+      }
+
+      for (const apiProduct of data.products) {
+        const product = structureProductByApiProduct(apiProduct)
+
+        if (product) products.push(product)
+      }
+
+      cursor = data.nextCursor ?? null
+
+      if (cursor !== null) {
+        if (typeof cursor !== 'string' || cursors.has(cursor)) {
+          throw new Error('Cursor inválido o repetido')
+        }
+
+        cursors.add(cursor)
+      }
+    } while (cursor !== null)
+
+    return products.sort((a, b) => {
+      const codeA = a.codes.find((code) => code?.isMain)?.code ?? ''
+      const codeB = b.codes.find((code) => code?.isMain)?.code ?? ''
+
+      return codeA.localeCompare(codeB)
+    })
+  } catch (err) {
+    if (signal?.aborted) return undefined
+    console.error('Error recuperando los productos:', err)
+    return undefined
+  }
+}

@@ -1,0 +1,130 @@
+import { suggestCommands } from './commands'
+import { classifyQuery, normalizeExpression } from './query'
+import type { ThunderDependencies, ThunderResult, ThunderSection, ThunderSource } from './types'
+
+function wait (ms: number, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return Promise.resolve()
+
+  return new Promise((resolve) => {
+    const timer = setTimeout(finish, ms)
+
+    function finish () {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', finish)
+      resolve()
+    }
+
+    signal.addEventListener('abort', finish, { once: true })
+  })
+}
+
+function numericResult (value: string): number {
+  if (!value.trim() || !Number.isFinite(Number(value))) {
+    throw new Error('El resultado no es un número finito')
+  }
+
+  return Number(value)
+}
+
+// Publica cada fuente por separado. Una consulta nueva cancela tanto las peticiones
+// pendientes como la publicación de resultados que hayan llegado demasiado tarde.
+export async function searchThunder (
+  query: string,
+  dependencies: ThunderDependencies,
+  signal: AbortSignal,
+  publish: (section: ThunderSection) => void
+): Promise<void> {
+  if (signal.aborted) return
+
+  function emit (section: ThunderSection) {
+    if (!signal.aborted) publish(section)
+  }
+
+  function ready (source: ThunderSource, results: ThunderResult[]) {
+    emit({ source, status: 'ready', results })
+  }
+
+  function error (source: ThunderSource, message: string) {
+    emit({ source, status: 'error', results: [], message })
+  }
+
+  const intent = classifyQuery(query)
+
+  if (intent.kind === 'command-error') {
+    error('commands', intent.message)
+    return
+  }
+
+  if (intent.kind === 'commands' || (intent.kind === 'search' && !intent.text)) {
+    ready('commands', suggestCommands('', dependencies.inSale ?? false)
+      .map(example => ({ ...example, id: `command:${example.id}`, kind: 'command-example' })))
+    if (intent.kind === 'commands') return
+  }
+
+  if (intent.kind === 'calculation') {
+    try {
+      const expression = normalizeExpression(intent.expression)
+      if (!expression) throw new Error('Escribe una expresión')
+      const value = dependencies.calculate(expression)
+      numericResult(value)
+      ready('calculation', [{ kind: 'calculation', id: 'calculation', expression, value }])
+    } catch {
+      error('calculation', 'Expresión incompleta o resultado no válido')
+    }
+    return
+  }
+
+  if (intent.kind === 'line-formula') {
+    if (!intent.expression) error('line-formula', 'Escribe una fórmula o un valor')
+    else ready('line-formula', [{ ...intent, id: `line-formula:${intent.field}` }])
+    return
+  }
+
+  if (intent.kind === 'price-formula') {
+    const expression = normalizeExpression(intent.expression).replace(/\b(compra|venta)\b/gi, name => name.toLowerCase())
+    if (!expression) {
+      error('price-formula', 'Escribe una fórmula, por ejemplo compra * 1.22 * 1.3')
+    } else {
+      // La expresión se valida con los precios reales de la venta, no con ejemplos ficticios.
+      ready('price-formula', [{ kind: 'price-formula', id: 'price-formula', expression }])
+    }
+    return
+  }
+
+  if (intent.text && !/^buscar\s*:/i.test(query.trim())) {
+    const examples = suggestCommands(intent.text, dependencies.inSale ?? false)
+    if (examples.length) {
+      ready('commands', examples.map(example => ({ ...example, id: `command:${example.id}`, kind: 'command-example' })))
+    }
+  }
+
+  async function searchNavigation (text: string) {
+    emit({ source: 'navigation', status: 'loading', results: [] })
+    try {
+      ready('navigation', await dependencies.searchNavigation(text))
+    } catch {
+      error('navigation', 'No se pudo buscar en la navegación')
+    }
+  }
+
+  async function searchProducts (text: string) {
+    emit({ source: 'products', status: 'loading', results: [] })
+    await wait(dependencies.remoteDelay ?? 250, signal)
+    if (signal.aborted) return
+
+    try {
+      ready('products', await dependencies.searchProducts(text, signal))
+    } catch {
+      error('products', 'No se pudo consultar el catálogo')
+    }
+  }
+
+  // La navegación también ofrece accesos rápidos con la consulta vacía.
+  const navigation = searchNavigation(intent.text)
+  if (!intent.text) {
+    await navigation
+    return
+  }
+
+  await Promise.all([navigation, searchProducts(intent.text)])
+}
