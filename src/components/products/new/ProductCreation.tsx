@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { createProductDraft, getProductPayload, getBatchErrors, isEmptyDraft, validateProductDraft, type ProductDraft } from '@/lib/products/productDraft'
 import { API_URL } from '@/constants/envConstants'
-import { createProduct, type ProductCreationResult } from '@/lib/api'
+import type { ProductCreationResult } from '@/lib/api'
+import type { PendingProduct } from '@/types/products/pendingProductTypes'
+import { addPendingProduct, getPendingProducts } from '@/lib/products/pendingProducts'
+import { submitPendingProduct } from '@/lib/products/productSubmission'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { IconArrowLeft, IconBoxes, IconPackage, IconSave, IconX } from '@/components/ui/Icons'
@@ -9,6 +12,10 @@ import { ProductIndividual } from './ProductIndividual'
 import { ProductBatch } from './ProductBatch'
 import { ProductCodesEditor } from './ProductCodesEditor'
 import { ProductImagesEditor } from './ProductImagesEditor'
+import { createDraftPersistence } from '@/lib/products/productDraftLifecycle'
+import { getProductDraft, deleteProductDraft } from '@/lib/products/productDrafts'
+import { getSessionDraftId, setSessionDraftId } from '@/lib/products/productDraftSession'
+import type { SavedProductDraft } from '@/types/products/productDraftTypes'
 
 type Mode = 'individual' | 'batch'
 type Dialog = { kind: 'codes' | 'images'; id: string } | { kind: 'review' | 'discard' }
@@ -24,13 +31,18 @@ export function ProductCreation () {
   const [saving, setSaving] = useState(false)
   const submitting = useRef(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const [pendingProducts, setPendingProducts] = useState<PendingProduct[]>([])
+  const [recovering, setRecovering] = useState(true)
+  const [recoveryFailed, setRecoveryFailed] = useState(false)
+  const individualRef = useRef(individual)
+  const persistence = useRef<ReturnType<typeof createDraftPersistence> | null>(null)
 
   const activeBatch = useMemo(() => batch.filter((draft) => !isEmptyDraft(draft)), [batch])
   const batchErrors = useMemo(() => getBatchErrors(activeBatch), [activeBatch])
   const individualErrors = validateProductDraft(individual)
   const active = mode === 'individual' ? [individual] : activeBatch
   const hasErrors = mode === 'individual' ? Object.keys(individualErrors).length > 0 : [...batchErrors.values()].some((errors) => Object.keys(errors).length > 0)
-  const locked = saving || result?.status === 'created' || result?.status === 'unknown'
+  const locked = recovering || recoveryFailed || saving || result?.status === 'created' || result?.status === 'unknown'
   const editing = dialog && 'id' in dialog ? batch.find((draft) => draft.id === dialog.id) : undefined
 
   useEffect(() => {
@@ -39,8 +51,85 @@ export function ProductCreation () {
     if (!dialog && element?.open) element.close()
   }, [dialog])
 
+  function recoverProduct (pending: PendingProduct) {
+    setSessionDraftId(pending.id)
+    persistence.current = null
+    individualRef.current = pending.draft
+
+    setMode('individual')
+    setIndividual(pending.draft)
+    setAttempted(false)
+    setNotice('')
+    setResult({
+      status: 'unknown',
+      message: 'Este producto está pendiente de confirmación'
+    })
+  }
+
+  useEffect(() => {
+    async function initialize () {
+      try {
+        const sessionId = getSessionDraftId()
+        const pending = await getPendingProducts()
+
+        setPendingProducts(pending)
+
+        const operation = pending.find((product) => product.id === sessionId)
+
+        if (operation) {
+          recoverProduct(operation)
+          return
+        }
+
+        if (sessionId) {
+          const draft = await getProductDraft(sessionId)
+
+          if (draft) {
+            startDraft(draft, true)
+            return
+          }
+        }
+
+        if (!sessionId && pending.length) {
+          recoverProduct(pending[0])
+          return
+        }
+
+        startNewDraft()
+      } catch {
+        setRecoveryFailed(true)
+        setNotice('No se pudieron recuperar los datos locales. Recarga la página.')
+      } finally {
+        setRecovering(false)
+      }
+    }
+
+    void initialize()
+  }, [])
+  
+  async function sendProduct (pending: PendingProduct, retry = false) {
+    const response = await submitPendingProduct(pending, retry)
+
+    if (retry && response.status === 'rejected') {
+      setResult({
+        status: 'unknown',
+        message: response.message
+      })
+
+      return
+    }
+
+    if (response.status !== 'unknown') {
+      setPendingProducts((previous) => previous.filter(
+        (product) => product.id !== pending.id
+      ))
+    }
+
+    setResult(response)
+  }
+
   function changeMode (nextMode: Mode) {
-    if (submitting.current) return
+    if (submitting.current || recovering || recoveryFailed || result?.status === 'unknown') return
     setMode(nextMode)
     setAttempted(false)
     setNotice('')
@@ -52,12 +141,23 @@ export function ProductCreation () {
 
   function updateIndividual (changes: Partial<ProductDraft>) {
     if (submitting.current || locked) return
-    setIndividual((previous) => ({ ...previous, ...changes }))
+
+    const updated = {
+      ...individualRef.current,
+      ...changes
+    }
+
+    individualRef.current = updated
+
+    setIndividual(updated)
     setResult(null)
+
+    persistence.current?.save(updated)
   }
 
   async function saveIndividual () {
     if (submitting.current || locked) return
+
     setAttempted(true)
     if (Object.keys(validateProductDraft(individual)).length) return
 
@@ -65,21 +165,73 @@ export function ProductCreation () {
     setSaving(true)
     setDialog(null)
     setResult(null)
+    setNotice('')
 
     try {
-      const result = await createProduct(getProductPayload(individual))
-      setResult(result)
+      await persistence.current?.flush()
+
+      const pending: PendingProduct = {
+        id: individual.id,
+        createdAt: new Date().toISOString(),
+        draft: individual,
+        payload: getProductPayload(individual)
+      }
+
+      await addPendingProduct(pending)
+      setPendingProducts((previous) => [...previous, pending])
+
+      await sendProduct(pending)
+    } catch {
+      setNotice('No se pudo preparar la operación en el almacenamiento local.')
+    } finally {
+      submitting.current = false
+      setSaving(false)
+    }
+  }
+  
+  async function retryIndividual () {
+    if (submitting.current || recovering || recoveryFailed) return
+
+    const pending = pendingProducts.find(
+      (product) => product.id === individual.id
+    )
+
+    if (!pending) return
+
+    submitting.current = true
+    setSaving(true)
+    setNotice('')
+
+    try {
+      await sendProduct(pending, true)
     } finally {
       submitting.current = false
       setSaving(false)
     }
   }
 
-  function resetIndividual () {
-    setIndividual(createProductDraft())
-    setAttempted(false)
-    setResult(null)
-    setNotice('')
+  async function resetIndividual () {
+    if (submitting.current || result?.status === 'unknown') return
+
+    submitting.current = true
+    setSaving(true)
+
+    try {
+      await persistence.current?.flush(true)
+      await deleteProductDraft(individualRef.current.id)
+
+      startNewDraft()
+
+      setAttempted(false)
+      setResult(null)
+      setNotice('')
+      setDialog(null)
+    } catch {
+      setNotice('No se pudo eliminar el borrador local.')
+    } finally {
+      submitting.current = false
+      setSaving(false)
+    }
   }
 
   function review () {
@@ -95,14 +247,41 @@ export function ProductCreation () {
     else setDialog({ kind: 'review' })
   }
 
-  function discard () {
+  async function discard () {
     if (mode === 'individual') {
       if (locked) return
-      resetIndividual()
-    } else setBatch([createProductDraft(), createProductDraft(), createProductDraft()])
+
+      await resetIndividual()
+      return
+    }
+
+    setBatch([createProductDraft(), createProductDraft(), createProductDraft()])
     setAttempted(false)
     setNotice('')
     setDialog(null)
+  }
+
+  function startDraft (draft: SavedProductDraft, persisted: boolean) {
+    setSessionDraftId(draft.id)
+
+    persistence.current = createDraftPersistence(draft, persisted, () => {
+      setNotice('No se pudieron guardar los cambios localmente.')
+    })
+
+    individualRef.current = draft.data
+    setIndividual(draft.data)
+  }
+
+  function startNewDraft () {
+    const data = createProductDraft()
+    const now = new Date().toISOString()
+
+    startDraft({
+      id: data.id,
+      createdAt: now,
+      updatedAt: now,
+      data
+    }, false)
   }
 
   return (
@@ -112,8 +291,8 @@ export function ProductCreation () {
         <div class='flex flex-col gap-1'><span class='text-xs text-base-content/50'>Catálogo / Productos</span><h1 class='text-2xl font-semibold'>Nuevo producto</h1><p class='text-sm text-base-content/60'>Incorpora artículos a tu inventario.</p></div>
       </div>
       <div class='grid grid-cols-2 gap-2 p-1 rounded-xl border border-base-content/15 bg-base-100 max-w-xl'>
-        <button type='button' disabled={saving} aria-pressed={mode === 'individual'} class={`flex gap-3 items-center rounded-lg p-3 text-left ${mode === 'individual' ? 'bg-primary/10 text-primary' : 'text-base-content/60 shr:bg-base-200'}`} onClick={() => changeMode('individual')}><Icon class='size-5 shrink-0'><IconPackage /></Icon><span><span class='block font-semibold text-sm'>Individual</span><span class='hidden sm:block text-xs opacity-70'>Un artículo a la vez</span></span></button>
-        <button type='button' disabled={saving} aria-pressed={mode === 'batch'} class={`flex gap-3 items-center rounded-lg p-3 text-left ${mode === 'batch' ? 'bg-primary/10 text-primary' : 'text-base-content/60 shr:bg-base-200'}`} onClick={() => changeMode('batch')}><Icon class='size-5 shrink-0'><IconBoxes /></Icon><span><span class='block font-semibold text-sm'>Por lotes</span><span class='hidden sm:block text-xs opacity-70'>Tabla o importación</span></span></button>
+        <button type='button' disabled={saving || recovering || recoveryFailed || result?.status === 'unknown'} aria-pressed={mode === 'individual'} class={`flex gap-3 items-center rounded-lg p-3 text-left ${mode === 'individual' ? 'bg-primary/10 text-primary' : 'text-base-content/60 shr:bg-base-200'}`} onClick={() => changeMode('individual')}><Icon class='size-5 shrink-0'><IconPackage /></Icon><span><span class='block font-semibold text-sm'>Individual</span><span class='hidden sm:block text-xs opacity-70'>Un artículo a la vez</span></span></button>
+        <button type='button' disabled={saving || recovering || recoveryFailed || result?.status === 'unknown'} aria-pressed={mode === 'batch'} class={`flex gap-3 items-center rounded-lg p-3 text-left ${mode === 'batch' ? 'bg-primary/10 text-primary' : 'text-base-content/60 shr:bg-base-200'}`} onClick={() => changeMode('batch')}><Icon class='size-5 shrink-0'><IconBoxes /></Icon><span><span class='block font-semibold text-sm'>Por lotes</span><span class='hidden sm:block text-xs opacity-70'>Tabla o importación</span></span></button>
       </div>
       { attempted && hasErrors && <div class='alert alert-error alert-soft text-sm'>Revisa los campos marcados antes de continuar.</div> }
       { mode === 'individual' ? (
@@ -131,16 +310,43 @@ export function ProductCreation () {
             { result.status !== 'rejected' && (
               <a class='link' href={`${API_URL}/products/${individual.id}?include=codes`} target='_blank' rel='noreferrer'>Consultar producto en Aegis</a>
             ) }
-            { result.status === 'unknown' && <span>Comprueba si existe antes de volver a crear el producto. ID: {individual.id}</span> }
+            { result.status === 'unknown' && (
+              <span>
+                Los datos se conservaron localmente.
+                Puedes reintentar la operación sin crear productos duplicados.
+              </span>
+            ) }
           </div>
         </div>
       ) }
+      { !saving && pendingProducts.length > 0 &&
+        (result?.status === 'unknown' || result?.status === 'created' || isEmptyDraft(individual)) && (
+          <div class='flex flex-col gap-2'>
+            { pendingProducts
+              .filter((product) => product.id !== individual.id)
+              .map((product) => (
+                <Button
+                  key={product.id}
+                  fill='outline'
+                  onClick={() => recoverProduct(product)}
+                >
+                  Recuperar: {product.draft.title}
+                </Button>
+              ))
+            }
+          </div>
+        )
+      }
       { notice && <div class='alert alert-info alert-soft text-sm' role='status'>{notice}</div> }
       <div class='sticky bottom-0 z-10 flex flex-wrap gap-3 items-center justify-between py-3 bg-base-200 border-t border-base-content/15'>
         <span class='text-xs text-base-content/50'>{mode === 'individual' ? 'Las imágenes todavía no se almacenan.' : 'Preparación de lotes · El guardado aún no está disponible.'}</span>
         <div class='flex gap-2 ml-auto'>
           { mode === 'individual' && result?.status === 'created' ? (
             <Button color='primary' onClick={resetIndividual}>Crear otro producto</Button>
+          ) : mode === 'individual' && result?.status === 'unknown' ? (
+            <Button color='primary' disabled={saving} onClick={retryIndividual}>
+              { saving ? 'Reintentando…' : 'Reintentar' }
+            </Button>
           ) : (
             <>
               <Button fill='ghost' disabled={mode === 'individual' && locked} onClick={() => setDialog({ kind: 'discard' })}>Cancelar</Button>

@@ -1,8 +1,8 @@
 import type { PendingSale } from '@/types/sales/pendingSaleTypes'
-import { execute, openDatabase, SALE_STORES } from './saleDatabase'
+import { execute, openDatabase, STORES } from '@/lib/database'
 import { publishSaleDraftEvent } from './saleDraftChannel'
 
-const STORE_NAME = SALE_STORES.PENDING_SALES
+const STORE_NAME = STORES.PENDING_SALES
 
 export async function addPendingSale (sale: PendingSale): Promise<void> {
   await execute(STORE_NAME, 'readwrite', (store) => store.add(sale))
@@ -41,8 +41,8 @@ export async function completePendingSale (sale: PendingSale): Promise<void> {
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = db.transaction([
-        SALE_STORES.PENDING_SALES,
-        SALE_STORES.SALE_DRAFTS
+        STORES.PENDING_SALES,
+        STORES.SALE_DRAFTS
       ], 'readwrite')
 
       transaction.oncomplete = () => resolve()
@@ -54,11 +54,11 @@ export async function completePendingSale (sale: PendingSale): Promise<void> {
       }
 
       transaction
-        .objectStore(SALE_STORES.PENDING_SALES)
+        .objectStore(STORES.PENDING_SALES)
         .delete(sale.requestId)
 
       transaction
-        .objectStore(SALE_STORES.SALE_DRAFTS)
+        .objectStore(STORES.SALE_DRAFTS)
         .delete(sale.draftId)
     })
   } finally {

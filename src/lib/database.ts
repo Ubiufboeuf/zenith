@@ -1,12 +1,14 @@
 const DATABASE_NAME = 'zenith'
-const DATABASE_VERSION = 2
+const DATABASE_VERSION = 4
 
-export const SALE_STORES = {
+export const STORES = {
   PENDING_SALES: 'pendingSales',
-  SALE_DRAFTS: 'saleDrafts'
+  SALE_DRAFTS: 'saleDrafts',
+  PENDING_PRODUCTS: 'pendingProducts',
+  PRODUCT_DRAFTS: 'productDrafts'
 } as const
 
-type SaleStoreName = typeof SALE_STORES[keyof typeof SALE_STORES]
+type StoreName = typeof STORES[keyof typeof STORES]
 
 export function openDatabase (): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -18,9 +20,9 @@ export function openDatabase (): Promise<IDBDatabase> {
     request.onupgradeneeded = () => {
       const db = request.result
 
-      if (!db.objectStoreNames.contains(SALE_STORES.PENDING_SALES)) {
+      if (!db.objectStoreNames.contains(STORES.PENDING_SALES)) {
         const store = db.createObjectStore(
-          SALE_STORES.PENDING_SALES,
+          STORES.PENDING_SALES,
           { keyPath: 'requestId' }
         )
 
@@ -29,11 +31,23 @@ export function openDatabase (): Promise<IDBDatabase> {
         })
       }
 
-      if (!db.objectStoreNames.contains(SALE_STORES.SALE_DRAFTS)) {
+      if (!db.objectStoreNames.contains(STORES.SALE_DRAFTS)) {
         db.createObjectStore(
-          SALE_STORES.SALE_DRAFTS,
+          STORES.SALE_DRAFTS,
           { keyPath: 'draftId' }
         )
+      }
+
+      if (!db.objectStoreNames.contains(STORES.PENDING_PRODUCTS)) {
+        db.createObjectStore(STORES.PENDING_PRODUCTS, {
+          keyPath: 'id'
+        })
+      }
+
+      if (!db.objectStoreNames.contains(STORES.PRODUCT_DRAFTS)) {
+        db.createObjectStore(STORES.PRODUCT_DRAFTS, {
+          keyPath: 'id'
+        })
       }
     }
 
@@ -42,7 +56,7 @@ export function openDatabase (): Promise<IDBDatabase> {
   })
 }
 
-export async function execute<T> (storeName: SaleStoreName, mode: IDBTransactionMode, operation: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+export async function execute<T> (storeName: StoreName, mode: IDBTransactionMode, operation: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const db = await openDatabase()
 
   try {

@@ -1,8 +1,8 @@
 import type { SaleDraft } from '@/types/sales/saleDraftTypes'
-import { execute, SALE_STORES } from './saleDatabase'
+import { execute, STORES } from '../database'
 import { publishSaleDraftEvent } from './saleDraftChannel'
 
-const STORE_NAME = SALE_STORES.SALE_DRAFTS
+const STORE_NAME = STORES.SALE_DRAFTS
 
 export async function saveSaleDraft (draft: SaleDraft): Promise<void> {
   const previous = await execute(STORE_NAME, 'readwrite', (store) => {
