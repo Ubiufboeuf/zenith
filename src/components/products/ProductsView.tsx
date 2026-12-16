@@ -1,5 +1,4 @@
 import { ProductsTable } from './ProductsTable'
-import type { ProductWithCodes } from '@/types/products/productTypes'
 import { structureProductByApiProduct } from '@/lib/api'
 import { useMemo, useState } from 'preact/hooks'
 import { useFilteredList } from '@/hooks/useFilteredList'
@@ -8,6 +7,7 @@ import { createProductSearch } from '@/lib/search/lake/products'
 import { useLakeSearch } from '@/hooks/useLakeSearch'
 import { MODALS } from '@/stores/modalStore'
 import { FilterProductsModal } from './FilterProductsModal'
+import { NewProduct } from './NewProduct'
 
 export function ProductsView () {
   const [searchQuery, setSearchQuery] = useState('')
@@ -39,12 +39,17 @@ export function ProductsView () {
 
   return (
     <>
-      <SearchSection
-        id='search-products'
-        placeholder='Busca por título, categoría, código...'
-        onSearch={setSearchQuery}
-        filterModal={MODALS.FILTER_PRODUCTS}
-      />
+      <div class='flex flex-wrap items-center gap-3'>
+        <div class='flex-1 min-w-56'>
+          <SearchSection
+            id='search-products'
+            placeholder='Busca por título, categoría, código...'
+            onSearch={setSearchQuery}
+            filterModal={MODALS.FILTER_PRODUCTS}
+          />
+        </div>
+        <NewProduct />
+      </div>
 
       { error && <span class='text-sm text-error'>{error}</span> }
 

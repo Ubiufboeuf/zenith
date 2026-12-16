@@ -2,6 +2,7 @@
 import { API_URL } from '@/constants/envConstants'
 import type { ProductWithCodes } from '@/types/products/productTypes'
 import type { Sale, SalePayload } from '@/types/sales/saleTypes'
+import type { ProductCreationPayload } from '@/lib/products/productDraft'
 
 export class SaleResultUnknownError extends Error {}
 
@@ -159,5 +160,48 @@ export async function getProducts (signal?: AbortSignal): Promise<ProductWithCod
     if (signal?.aborted) return undefined
     console.error('Error recuperando los productos:', err)
     return undefined
+  }
+}
+
+export type ProductCreationResult = {
+  status: 'created' | 'rejected' | 'unknown'
+  message: string
+}
+
+export async function createProduct (payload: ProductCreationPayload): Promise<ProductCreationResult> {
+  try {
+    const res = await fetch(`${API_URL}/products`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    })
+
+    const data = await res.json()
+
+    if (res.ok && data.success === true && data.product?.id === payload.id) {
+      return {
+        status: 'created',
+        message: 'Producto creado correctamente'
+      }
+    }
+
+    if (res.status === 400 && data.success === false) {
+      return {
+        status: 'rejected',
+        message: data.message ?? 'El producto contiene datos inválidos'
+      }
+    }
+
+    return {
+      status: 'unknown',
+      message: data.message ?? 'No se pudo confirmar la creación del producto'
+    }
+  } catch {
+    return {
+      status: 'unknown',
+      message: 'No se pudo confirmar la creación del producto'
+    }
   }
 }

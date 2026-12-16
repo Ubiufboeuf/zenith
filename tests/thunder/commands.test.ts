@@ -4,6 +4,7 @@ import { normalizeSaleExpression, suggestCommands } from '../../src/lib/thunder/
 import { searchThunder } from '../../src/lib/thunder/search'
 import type { ThunderSection } from '../../src/lib/thunder/types'
 import { applyLineFormula, previewLineFormula } from '../../src/lib/sales/lineFormula'
+import type { ThunderQuery } from '../../src/lib/thunder/query'
 
 const expression = 'compra * 1.22 * 1.3'
 
@@ -26,14 +27,14 @@ describe('Intérprete de Thunder', () => {
     expect(classifyQuery('baja precios en un 2,5%')).toEqual({ kind: 'price-formula', expression: 'venta * (1 - 2.5 / 100)' })
   })
   test('unifica expresiones de cantidad', () => {
-    const expected = { kind: 'line-formula', field: 'quantity', expression: 'cantidad * 2' }
+    const expected: ThunderQuery = { kind: 'line-formula', field: 'quantity', expression: 'cantidad * 2' }
     for (const phrase of ['duplicar cantidades', 'duplica las cantidades', 'cantidad = cantidad * 2', 'multiplicar cantidades por 2']) {
       expect(classifyQuery(phrase)).toEqual(expected)
     }
     expect(classifyQuery('establecer cantidades a 1,5')).toEqual({ kind: 'line-formula', field: 'quantity', expression: '1.5' })
   })
   test('unifica descuentos individuales', () => {
-    const expected = { kind: 'line-formula', field: 'discount', expression: '10' }
+    const expected: ThunderQuery = { kind: 'line-formula', field: 'discount', expression: '10' }
     for (const phrase of ['descuento por artículo del 10%', 'descuento = 10%', 'aplicar un descuento del 10% a todos los artículos']) {
       expect(classifyQuery(phrase)).toEqual(expected)
     }
