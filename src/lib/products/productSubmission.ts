@@ -1,9 +1,14 @@
 import { createProduct, type ProductCreationResult } from '@/lib/api'
 import { completePendingProduct, deletePendingProduct } from './pendingProducts'
 import type { PendingProduct } from '@/types/products/pendingProductTypes'
+import { publishProductCatalogChange } from './productCatalogChannel'
 
 export async function submitPendingProduct (pending: PendingProduct, retry = false): Promise<ProductCreationResult> {
   const result = await createProduct(pending.payload)
+
+  if (result.status === 'created') {
+    publishProductCatalogChange(pending.id)
+  }
 
   try {
     if (result.status === 'created') {

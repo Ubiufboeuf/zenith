@@ -1,6 +1,7 @@
 import { API_URL } from '@/constants/envConstants'
 import type { ListFilters } from '@/types/filtersTypes'
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks'
+import { subscribeToProductCatalogChanges } from '@/lib/products/productCatalogChannel'
 
 type Resource = 'products' | 'sales'
 
@@ -22,17 +23,19 @@ export function useFilteredList<T> (
   const [error, setError] = useState<string | null>(null)
 
   const activeRequest = useRef<AbortController | null>(null)
+  const activeFilters = useRef<ListFilters>({})
+  const refreshRequested = useRef(false)
 
-  const load = useCallback(async (filters: ListFilters = {}) => {
+  const load = useCallback(async (filters: ListFilters = {}, refresh = false): Promise<boolean> => {
     activeRequest.current?.abort()
 
     const controller = new AbortController()
     activeRequest.current = controller
 
-    setLoading(true)
+    if (!refresh) setLoading(true)
     setError(null)
 
-    try {
+    async function fetchItems (filters: ListFilters): Promise<T[]> {
       const received: T[] = []
       const cursors = new Set<string>()
 
@@ -82,13 +85,25 @@ export function useFilteredList<T> (
         }
       } while (cursor !== null)
 
+      return received
+    }
+
+    try {
+      const hasFilters = Object.values(filters).some((value) => value !== undefined)
+      const received = await fetchItems(filters)
+
+      const unfiltered = !hasFilters
+        ? received
+        : refresh
+          ? await fetchItems({})
+          : undefined
+
       if (controller.signal.aborted) return false
 
       setItems(received)
+      activeFilters.current = filters
 
-      if (Object.values(filters).every((value) => value === undefined)) {
-        setUnfilteredItems(received)
-      }
+      if (unfiltered) setUnfilteredItems(unfiltered)
 
       return true
     } catch (err) {
@@ -101,16 +116,48 @@ export function useFilteredList<T> (
       return false
     } finally {
       if (activeRequest.current === controller) {
+        activeRequest.current = null
         setLoading(false)
+
+        if (refreshRequested.current) {
+          refreshRequested.current = false
+          void load(activeFilters.current, true)
+        }
       }
     }
   }, [resource, structure])
 
   useEffect(() => {
+    function refresh () {
+      if (activeRequest.current) {
+        refreshRequested.current = true
+        return
+      }
+
+      void load(activeFilters.current, true)
+    }
+
+    function restore (event: PageTransitionEvent) {
+      if (event.persisted) refresh()
+    }
+
+    const unsubscribe = resource === 'products'
+      ? subscribeToProductCatalogChanges(refresh)
+      : undefined
+
+    window.addEventListener('pageshow', restore)
+
     void load()
 
-    return () => activeRequest.current?.abort()
-  }, [load])
+    return () => {
+      unsubscribe?.()
+      window.removeEventListener('pageshow', restore)
+
+      activeRequest.current?.abort()
+      activeRequest.current = null
+      refreshRequested.current = false
+    }
+  }, [load, resource])
 
   return {
     items,

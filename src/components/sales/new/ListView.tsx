@@ -29,6 +29,7 @@ import { DEFAULT_DISCOUNT_TYPE } from '@/constants/currencyConstants'
 import { useMobileStore } from '@/stores/mobileStore'
 import { MobileListView } from '@/components/responsive/MobileListView'
 import { registerSaleProductAction } from '@/lib/thunder/saleContext'
+import { subscribeToProductCatalogChanges } from '@/lib/products/productCatalogChannel'
 
 export interface ListedItem extends Omit<SaleDetail, 'saleId' | 'currency' | 'snapshot'> {
   product: ProductWithCodes
@@ -117,8 +118,37 @@ export function ListView () {
   useEffect(() => registerSaleProductAction(handleAddProduct), [handleAddProduct])
 
   useEffect(() => {
-    getProducts().then((products) => products && setProducts(products))
-  }, [])
+    let controller: AbortController | undefined
+
+    async function refresh () {
+      controller?.abort()
+
+      const request = new AbortController()
+      controller = request
+
+      const products = await getProducts(request.signal)
+
+      if (!request.signal.aborted && products) {
+        setProducts(products)
+      }
+    }
+
+    function restore (event: PageTransitionEvent) {
+      if (event.persisted) void refresh()
+    }
+
+    const unsubscribe = subscribeToProductCatalogChanges(refresh)
+
+    window.addEventListener('pageshow', restore)
+
+    void refresh()
+
+    return () => {
+      controller?.abort()
+      unsubscribe()
+      window.removeEventListener('pageshow', restore)
+    }
+  }, [setProducts])
   
   if (isMobile) {
     return (

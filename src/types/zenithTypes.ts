@@ -11,4 +11,5 @@ type ModalEvents = {
 export type ZenithEvents = {
   'open-modal': string
   'close-modal': string
+  'products:changed': string
 } & ModalEvents

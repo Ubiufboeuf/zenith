@@ -12,6 +12,9 @@ import type { ProductResult, ThunderResult, ThunderSection, ThunderSource } from
 import { formatCurrency } from '@/utils/currencies'
 import { SalePriceFormulaView } from './thunder/SalePriceFormulaView'
 import { ThunderResultView } from './thunder/ThunderResultView'
+import { subscribeToProductCatalogChanges } from '@/lib/products/productCatalogChannel'
+import { useNewSaleStore } from '@/stores/newSaleStore'
+import { classifyQuery } from '@/lib/thunder/query'
 
 const sectionOrder: ThunderSource[] = ['calculation', 'price-formula', 'line-formula', 'commands', 'navigation', 'products']
 const sectionTitles: Record<ThunderSource, string> = {
@@ -168,6 +171,45 @@ export function GlobalSearch () {
     setSelectedId(next.id)
     document.getElementById(`thunder-${next.id}`)?.scrollIntoView({ block: 'nearest' })
   }
+
+  useEffect(() => {
+    function refresh () {
+      catalog.current.reset()
+
+      if (!dialogRef.current?.open || !inputRef.current) return
+
+      const text = inputRef.current.value
+      const intent = classifyQuery(text)
+
+      if (intent.kind === 'search' && intent.text) {
+        search(text)
+      }
+    }
+
+    const unsubscribeCatalog = subscribeToProductCatalogChanges(() => {
+      if (isSalePage() && canAddSaleProduct()) return
+
+      refresh()
+    })
+
+    const unsubscribeSale = useNewSaleStore.subscribe((state, previous) => {
+      if (!isSalePage() || state.products === previous.products) return
+
+      refresh()
+    })
+
+    function restore (event: PageTransitionEvent) {
+      if (event.persisted) refresh()
+    }
+
+    window.addEventListener('pageshow', restore)
+
+    return () => {
+      unsubscribeCatalog()
+      unsubscribeSale()
+      window.removeEventListener('pageshow', restore)
+    }
+  }, [])
 
   return <>
     <button
