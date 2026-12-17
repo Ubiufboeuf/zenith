@@ -17,7 +17,7 @@ export function ProductIndividual (props: Props) {
         <section class='rounded-xl border border-base-content/15 bg-base-100 p-5 flex flex-col gap-4'>
           <h2 class='font-semibold'>Información general</h2>
           <ProductField {...props} field='title' label='Título' placeholder='Ej. AMD Ryzen 7 7800X3D' required />
-          <ProductField {...props} field='mainCode' label='Código principal' placeholder='Ej. 900010 (opcional)' />
+          <ProductField {...props} field='mainCode' label='Código principal' placeholder='Ej. 900010' required />
           <ProductField {...props} field='subtitle' label='Subtítulo' placeholder='Descripción corta o especificaciones' />
           <div class='grid gap-3 sm:grid-cols-2'>
             <ProductField {...props} field='brand' label='Marca' placeholder='Ej. AMD' />

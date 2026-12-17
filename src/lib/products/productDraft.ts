@@ -80,7 +80,8 @@ export function validateProductDraft (draft: ProductDraft): DraftErrors {
 
   const codes = draft.codes.map(({ code }) => code.trim())
   const mainCode = draft.mainCode.trim()
-  if (mainCode && codes.includes(mainCode)) errors.mainCode = 'El código principal también aparece como secundario'
+  if (!mainCode) errors.mainCode = 'El código principal es obligatorio'
+  else if (codes.includes(mainCode)) errors.mainCode = 'El código principal también aparece como secundario'
   if (codes.some((code) => !code)) errors.codes = 'Completa los códigos vacíos'
   else if (new Set(codes).size !== codes.length) errors.codes = 'Hay códigos repetidos'
   else if (draft.codes.some(({ type }) => !CODE_TYPES.some((item) => item.id === type))) errors.codes = 'Hay tipos de código inválidos'
@@ -125,9 +126,8 @@ export function getProductPayload (draft: ProductDraft) {
     costCurrency: draft.costCurrency,
     salePrice: parseProductPrice(draft.salePrice)!,
     saleCurrency: draft.saleCurrency,
-    // Adaptador temporal al contrato existente de Aegis.
     codes: [
-      ...(draft.mainCode.trim() ? [{ code: draft.mainCode.trim(), type: 'BARCODE_INTERNAL' as const, isMain: true }] : []),
+      { code: draft.mainCode.trim(), type: 'MAIN' as const, isMain: true },
       ...draft.codes.map(({ code, type }) => ({ code: code.trim(), type, isMain: false }))
     ]
   }

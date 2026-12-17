@@ -8,7 +8,7 @@ describe('Borradores de productos', () => {
   })
 
   test('permite stock fraccionario y precios en cero', () => {
-    const draft = { ...createProductDraft(), title: 'Artículo', costPrice: '0', salePrice: '1,25', stock: '0,5' }
+    const draft = { ...createProductDraft(), title: 'Artículo', costPrice: '0', salePrice: '1,25', stock: '0,5', mainCode: '001' }
     expect(validateProductDraft(draft)).toEqual({})
   })
 
@@ -33,15 +33,30 @@ describe('Borradores de productos', () => {
     expect(payload.costPrice).toBe(29)
     expect(payload.salePrice).toBe(125)
     expect(payload.codes).toEqual([
-      { code: '001', type: 'BARCODE_INTERNAL', isMain: true },
+      { code: '001', type: 'MAIN', isMain: true },
       { code: '002', type: 'BARCODE_PROVIDER', isMain: false }
     ])
   })
 
-  test('permite secundarios sin principal', () => {
+  test('rechaza productos sin código principal', () => {
+    const draft = { ...createProductDraft(), title: 'Artículo', costPrice: '0', salePrice: '1' }
+
+    expect(validateProductDraft(draft).mainCode).toBeDefined()
+    expect(() => getProductPayload(draft)).toThrow()
+  })
+
+  test('rechaza principales compuestos únicamente por espacios', () => {
+    const draft = { ...createProductDraft(), title: 'Artículo', costPrice: '0', salePrice: '1', mainCode: '   ' }
+
+    expect(validateProductDraft(draft).mainCode).toBeDefined()
+    expect(() => getProductPayload(draft)).toThrow()
+  })
+
+  test('rechaza secundarios sin principal', () => {
     const draft = { ...createProductDraft(), title: 'Artículo', costPrice: '0', salePrice: '1', codes: [{ id: 'local', code: '002', type: 'QR_INTERNAL' as const }] }
-    expect(validateProductDraft(draft)).toEqual({})
-    expect(getProductPayload(draft).codes).toEqual([{ code: '002', type: 'QR_INTERNAL', isMain: false }])
+
+    expect(validateProductDraft(draft).mainCode).toBeDefined()
+    expect(() => getProductPayload(draft)).toThrow()
   })
 
   test('rechaza duplicados entre principal y secundarios', () => {
