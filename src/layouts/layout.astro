@@ -43,6 +43,7 @@ const imageURL = "https://zenith-delta-dusky.vercel.app/preview.webp";
 
 <html
   lang='es'
+  class='bg-base-200'
   data-sidebar={sidebar ? 'true' : 'false'}
   data-device-type={deviceType}
   data-theme={theme}
@@ -100,7 +101,7 @@ const imageURL = "https://zenith-delta-dusky.vercel.app/preview.webp";
     </script>
 	</head>
   <body
-    class='flex flex-col overflow-y-auto bg-base-200'
+    class='flex flex-col overflow-y-auto'
     style={`scrollbar-gutter: ${scrollbarGutter === 'both' ? 'stable both-edges' : scrollbarGutter}`}
   >
     <CheckIsMobile client:load />
