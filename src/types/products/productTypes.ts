@@ -2,6 +2,7 @@ import type { Currency } from '../currencyTypes'
 
 export interface Product {
   id: string
+  coverImageId?: string | null
   title: string
   subtitle: string
   provider: string

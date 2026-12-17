@@ -97,6 +97,7 @@ export function structureSaleByApiSale (apiSale: any): Sale | undefined {
 export function structureProductByApiProduct (apiProduct: any): ProductWithCodes | undefined {
   return {
     id: apiProduct.id,
+    coverImageId: apiProduct.coverImageId ?? null,
     brand: apiProduct.brand,
     category: apiProduct.category,
     codes: apiProduct.codes ?? [],

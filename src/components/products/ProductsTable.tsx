@@ -3,16 +3,20 @@ import type { ProductWithCodes } from '@/types/products/productTypes'
 import { formatCurrency } from '@/utils/currencies'
 import { ProductCodes } from './ProductCodes'
 import { PaginatedTable } from '../ui/table/PaginatedTable'
+import { ProductThumbnail } from './ProductThumbnail'
 
 const columns: TableColumn<ProductWithCodes>[] = [
   {
     key: 'product',
     header: 'Producto',
     width: 'minmax(240px, 0.25fr)',
-    render: ({ id, title, subtitle }) => (
-      <div class='flex flex-col items-start'>
-        <a href={`/products/${id}`} class='link link-hover font-semibold line-clamp-2 wrap-anywhere text-base-content'>{title}</a>
-        <span class='text-xs text-base-content/50 line-clamp-2 wrap-anywhere'>{subtitle}</span>
+    render: ({ id, title, subtitle, coverImageId }) => (
+      <div class='flex items-center gap-3 min-w-0 w-full'>
+        <ProductThumbnail productId={id} imageId={coverImageId} />
+        <div class='flex flex-col items-start min-w-0 flex-1'>
+          <a href={`/products/${id}`} class='link link-hover font-semibold line-clamp-2 wrap-anywhere text-base-content'>{title}</a>
+          <span class='text-xs text-base-content/50 line-clamp-2 wrap-anywhere'>{subtitle}</span>
+        </div>
       </div>
     )
   },
