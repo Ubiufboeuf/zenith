@@ -4,6 +4,8 @@ import type { DraftImage } from '@/lib/products/productDraft'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { IconPlus, IconTrash, IconChevron } from '@/components/ui/Icons'
+import { MAX_PRODUCT_IMAGES } from '@/constants/imageConstants'
+import { validateImageFiles } from '@/lib/products/productImageValidation'
 
 export function ImagePreview ({ image, class: className = '' }: { image: DraftImage; class?: string }) {
   const [url, setUrl] = useState('')
@@ -17,10 +19,11 @@ export function ImagePreview ({ image, class: className = '' }: { image: DraftIm
 
 interface Props {
   images: DraftImage[]
+  error?: string
   onChange: (images: DraftImage[]) => void
 }
 
-export function ProductImagesEditor ({ images, onChange }: Props) {
+export function ProductImagesEditor ({ images, error: validationError, onChange }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -29,11 +32,29 @@ export function ProductImagesEditor ({ images, onChange }: Props) {
   const index = selected ? images.indexOf(selected) : -1
 
   function addImages (files: FileList | File[]) {
-    const accepted = Array.from(files).filter((file) => ['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
-    setError(accepted.length === files.length ? '' : 'Solo se admiten imágenes JPG, PNG y WebP')
-    if (!accepted.length) return
-    const added = accepted.map((file) => ({ id: uuid(), file }))
+    const incoming = Array.from(files)
+
+    if (!incoming.length) return
+
+    const error = validateImageFiles([
+      ...images.map(({ file }) => file),
+      ...incoming
+    ])
+
+    if (error) {
+      setError(error)
+      return
+    }
+
+    const added = incoming.map((file) => ({
+      id: uuid(),
+      file
+    }))
+
+    setError('')
+
     if (!selected) setSelectedId(added[0].id)
+
     onChange([...images, ...added])
   }
 
@@ -50,6 +71,7 @@ export function ProductImagesEditor ({ images, onChange }: Props) {
     if (!selected) return
     const remaining = images.filter((image) => image.id !== selected.id)
     setSelectedId(remaining[Math.min(index, remaining.length - 1)]?.id ?? null)
+    setError('')
     onChange(remaining)
   }
 
@@ -67,7 +89,7 @@ export function ProductImagesEditor ({ images, onChange }: Props) {
             { index === 0 && <span class='absolute top-2 left-2 badge badge-primary badge-sm'>Portada</span> }
           </div>
           <div class='flex items-center justify-between gap-1 p-1'>
-            <span class='text-xs text-base-content/60 pl-1'>{index + 1} / {images.length}</span>
+            <span class='badge badge-sm badge-soft'>{images.length}/{MAX_PRODUCT_IMAGES}</span>
             <div class='flex items-center gap-0.5'>
               <Button fill='ghost' shape='square' size='xs' title='Mover antes' disabled={index === 0} onClick={() => moveImage(index - 1)}><Icon class='size-4'><IconChevron direction='left' /></Icon></Button>
               <Button fill='ghost' shape='square' size='xs' title='Mover después' disabled={index === images.length - 1} onClick={() => moveImage(index + 1)}><Icon class='size-4'><IconChevron direction='right' /></Icon></Button>
@@ -97,8 +119,14 @@ export function ProductImagesEditor ({ images, onChange }: Props) {
           { !selected && <><span class='text-sm font-semibold'>Agregar imágenes</span><span class='text-xs text-base-content/50'>Arrastra archivos o selecciónalos</span></> }
         </button>
       </div>
-      { error && <p class='text-xs text-error'>{error}</p> }
-      <p class='text-xs text-base-content/50'>JPG, PNG y WebP. La primera imagen se usa como portada. La subida a Aegis aún no está disponible.</p>
+      { (error || validationError) && (
+        <p class='text-xs text-error'>{error || validationError}</p>
+      ) }
+
+      <p class='text-xs text-base-content/50'>
+        Imágenes opcionales. JPG, PNG y WebP, hasta 10 MiB por archivo.
+        La primera imagen se usa como portada.
+      </p>
     </div>
   )
 }

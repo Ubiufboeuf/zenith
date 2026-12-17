@@ -4,7 +4,8 @@ import type { PendingProduct } from '@/types/products/pendingProductTypes'
 import { publishProductCatalogChange } from './productCatalogChannel'
 
 export async function submitPendingProduct (pending: PendingProduct, retry = false): Promise<ProductCreationResult> {
-  const result = await createProduct(pending.payload)
+  const images = pending.sendImages ? pending.draft.images : []
+  const result = await createProduct(pending.payload, images)
 
   if (result.status === 'created') {
     publishProductCatalogChange(pending.id)

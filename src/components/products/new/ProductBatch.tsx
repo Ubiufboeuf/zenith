@@ -166,7 +166,23 @@ export function ProductBatch ({ drafts, errors, showErrors, onChange, onEdit }: 
                       )
                     }) }
                     <td class='p-1 border-b border-base-content/10'><Button size='xs' fill='ghost' color={issues.codes ? 'error' : undefined} title={issues.codes ?? 'Editar códigos'} onClick={() => onEdit(draft.id, 'codes')}><Icon class='size-4'><IconScan /></Icon>{draft.codes.length || 'Agregar'}</Button></td>
-                    <td class='p-1 border-b border-base-content/10'><Button size='xs' fill='ghost' title='Editar imágenes' onClick={() => onEdit(draft.id, 'images')}>{draft.images[0] && <ImagePreview image={draft.images[0]} class='size-6 object-contain rounded bg-base-200' />}{draft.images.length ? `${draft.images.length} imágenes` : '+ Agregar'}</Button></td>
+                    <td class='p-1 border-b border-base-content/10'>
+                      <Button
+                        size='xs'
+                        fill='ghost'
+                        color={issues.images ? 'error' : undefined}
+                        title={issues.images ?? 'Editar imágenes'}
+                        onClick={() => onEdit(draft.id, 'images')}
+                      >
+                        { draft.images[0] && (
+                          <ImagePreview
+                            image={draft.images[0]}
+                            class='size-6 object-contain rounded bg-base-200'
+                          />
+                        ) }
+                        { draft.images.length ? `${draft.images.length} imágenes` : '+ Agregar' }
+                      </Button>
+                    </td>
                     <td class='p-1 border-b border-base-content/10'><Button size='xs' fill='ghost' color='error' shape='square' title='Eliminar fila' onClick={() => removeRows([draft.id])}><Icon class='size-4'><IconTrash /></Icon></Button></td>
                   </tr>
                 )

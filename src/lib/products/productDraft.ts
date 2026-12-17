@@ -1,5 +1,6 @@
 import { CURRENCIES, DEFAULT_CURRENCY } from '@/constants/currencyConstants'
 import { v4 as uuid } from 'uuid'
+import { validateImageFiles } from './productImageValidation'
 
 export const CODE_TYPES = [
   { id: 'BARCODE_INTERNAL', label: 'Barra interno' },
@@ -36,7 +37,7 @@ export interface ProductDraft {
 }
 
 export type DraftField = Exclude<keyof ProductDraft, 'id' | 'codes' | 'images'>
-export type DraftErrors = Partial<Record<DraftField | 'codes', string>>
+export type DraftErrors = Partial<Record<DraftField | 'codes' | 'images', string>>
 
 export function createProductDraft (): ProductDraft {
   return {
@@ -83,6 +84,10 @@ export function validateProductDraft (draft: ProductDraft): DraftErrors {
   if (codes.some((code) => !code)) errors.codes = 'Completa los códigos vacíos'
   else if (new Set(codes).size !== codes.length) errors.codes = 'Hay códigos repetidos'
   else if (draft.codes.some(({ type }) => !CODE_TYPES.some((item) => item.id === type))) errors.codes = 'Hay tipos de código inválidos'
+  
+  const imageError = validateImageFiles(draft.images.map(({ file }) => file))
+  if (imageError) errors.images = imageError
+
   return errors
 }
 

@@ -38,7 +38,11 @@ export function ProductIndividual (props: Props) {
         </section>
       </div>
       <section class='rounded-xl border border-base-content/15 bg-base-100 p-4 xl:sticky xl:top-20'>
-        <ProductImagesEditor images={draft.images} onChange={(images) => onChange({ images })} />
+        <ProductImagesEditor
+          images={draft.images}
+          error={errors.images}
+          onChange={(images) => onChange({ images })}
+        />
       </section>
     </div>
   )

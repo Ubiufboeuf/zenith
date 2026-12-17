@@ -2,7 +2,7 @@
 import { API_URL } from '@/constants/envConstants'
 import type { ProductWithCodes } from '@/types/products/productTypes'
 import type { Sale, SalePayload } from '@/types/sales/saleTypes'
-import type { ProductCreationPayload } from '@/lib/products/productDraft'
+import type { ProductCreationPayload, DraftImage } from '@/lib/products/productDraft'
 
 export class SaleResultUnknownError extends Error {}
 
@@ -168,16 +168,36 @@ export type ProductCreationResult = {
   message: string
 }
 
-export async function createProduct (payload: ProductCreationPayload): Promise<ProductCreationResult> {
+export async function createProduct (payload: ProductCreationPayload, images: DraftImage[] = []): Promise<ProductCreationResult> {
   try {
-    const res = await fetch(`${API_URL}/products`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(payload)
-    })
+    const request: RequestInit = {
+      method: 'POST'
+    }
 
+    if (images.length) {
+      const form = new FormData()
+
+      form.append('product', JSON.stringify(payload))
+
+      for (const image of images) {
+        const file = new File([image.file], image.id, {
+          type: image.file.type,
+          lastModified: image.file.lastModified
+        })
+
+        form.append('images', file)
+      }
+
+      request.body = form
+    } else {
+      request.headers = {
+        'Content-Type': 'application/json'
+      }
+
+      request.body = JSON.stringify(payload)
+    }
+
+    const res = await fetch(`${API_URL}/products`, request)
     const data = await res.json()
 
     if (res.ok && data.success === true && data.product?.id === payload.id) {

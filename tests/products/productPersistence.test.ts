@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { createProductDraft, getProductPayload } from '@/lib/products/productDraft'
+import { createProductDraft, getProductPayload, type DraftImage } from '@/lib/products/productDraft'
 import { createDraftPersistence } from '@/lib/products/productDraftLifecycle'
 import {
   createProductDraft as saveDraft,
@@ -30,19 +30,24 @@ function createDraft (): SavedProductDraft {
   }
 }
 
-async function preparePendingProduct (): Promise<PendingProduct> {
+async function preparePendingProduct (images: DraftImage[] = [], sendImages?: boolean): Promise<PendingProduct> {
   const draft = createDraft()
 
   draft.data.title = 'Producto de prueba'
   draft.data.costPrice = '100'
   draft.data.salePrice = '150'
   draft.data.mainCode = '123456'
+  draft.data.images = images
 
   const pending: PendingProduct = {
     id: draft.id,
     createdAt: draft.createdAt,
     draft: draft.data,
     payload: getProductPayload(draft.data)
+  }
+
+  if (sendImages !== undefined) {
+    pending.sendImages = sendImages
   }
 
   await saveDraft(draft)
@@ -55,7 +60,7 @@ function onPersistenceError (error: unknown): void {
   throw error
 }
 
-async function submitWithResponse (pending: PendingProduct, response: Response | null, retry = false) {
+async function submitWithResponse (pending: PendingProduct, response: Response | null, retry = false, requests: RequestInit[] = []) {
   const fetchMock = spyOn(globalThis, 'fetch')
 
   fetchMock.mockImplementation(Object.assign(async () => {
@@ -69,6 +74,10 @@ async function submitWithResponse (pending: PendingProduct, response: Response |
   try {
     return await submitPendingProduct(pending, retry)
   } finally {
+    for (const [, request] of fetchMock.mock.calls) {
+      if (request) requests.push(request)
+    }
+
     fetchMock.mockRestore()
   }
 }
@@ -208,6 +217,111 @@ describe('Recuperación de productos pendientes', () => {
     }), true)
 
     expect(result.status).toBe('created')
+    expect(await getPendingProduct(pending.id)).toBeUndefined()
+    expect(await getProductDraft(pending.id)).toBeUndefined()
+  })
+})
+
+describe('Envío persistente de imágenes', () => {
+  function createImages (): DraftImage[] {
+    return ['Primera imagen', 'Segunda imagen'].map((content) => ({
+      id: crypto.randomUUID(),
+      file: new File([content], 'image.png', {
+        type: 'image/png'
+      })
+    }))
+  }
+
+  test('Permite crear intencionalmente un producto sin imágenes', async () => {
+    const pending = await preparePendingProduct([], true)
+    const requests: RequestInit[] = []
+
+    const result = await submitWithResponse(
+      pending,
+      Response.json({
+        success: true,
+        product: pending.payload
+      }),
+      false,
+      requests
+    )
+
+    expect(result.status).toBe('created')
+    expect(requests).toHaveLength(1)
+    expect(requests[0]?.body).toBe(JSON.stringify(pending.payload))
+    expect(await getPendingProduct(pending.id)).toBeUndefined()
+  })
+
+  test('Mantiene el formato original de las operaciones antiguas', async () => {
+    const pending = await preparePendingProduct(createImages())
+    const requests: RequestInit[] = []
+
+    const result = await submitWithResponse(
+      pending,
+      null,
+      true,
+      requests
+    )
+
+    expect(result.status).toBe('unknown')
+    expect(requests).toHaveLength(1)
+    expect(requests[0]?.body).toBe(JSON.stringify(pending.payload))
+    expect(await getPendingProduct(pending.id)).toBeDefined()
+  })
+
+  test('Recupera las imágenes originales y su orden al reintentar', async () => {
+    const images = createImages()
+    const pending = await preparePendingProduct(images, true)
+    const requests: RequestInit[] = []
+
+    const first = await submitWithResponse(
+      pending,
+      null,
+      false,
+      requests
+    )
+
+    expect(first.status).toBe('unknown')
+
+    const recovered = await getPendingProduct(pending.id)
+
+    expect(recovered).toBeDefined()
+    expect(recovered?.sendImages).toBe(true)
+    expect(recovered?.draft.images).toHaveLength(2)
+
+    const retry = await submitWithResponse(
+      recovered!,
+      Response.json({
+        success: true,
+        product: pending.payload
+      }),
+      true,
+      requests
+    )
+
+    expect(retry.status).toBe('created')
+    expect(requests).toHaveLength(2)
+
+    for (const request of requests) {
+      expect(request.body).toBeInstanceOf(FormData)
+
+      const form = request.body as FormData
+      const files = form.getAll('images')
+
+      expect(form.get('product')).toBe(JSON.stringify(pending.payload))
+      expect(files).toHaveLength(images.length)
+
+      for (const [index, file] of files.entries()) {
+        if (typeof file === 'string') {
+          throw new Error('Se esperaba un archivo')
+        }
+
+        expect(file.name).toBe(images[index].id)
+        expect(file.type).toBe(images[index].file.type)
+        expect(await file.text()).toBe(await images[index].file.text())
+      }
+    }
+
     expect(await getPendingProduct(pending.id)).toBeUndefined()
     expect(await getProductDraft(pending.id)).toBeUndefined()
   })

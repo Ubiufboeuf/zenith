@@ -3,7 +3,7 @@ import { createProductDraft, getProductPayload, getBatchErrors, isEmptyDraft, va
 import { API_URL } from '@/constants/envConstants'
 import type { ProductCreationResult } from '@/lib/api'
 import type { PendingProduct } from '@/types/products/pendingProductTypes'
-import { addPendingProduct, getPendingProducts } from '@/lib/products/pendingProducts'
+import { addPendingProduct, getPendingProduct, getPendingProducts } from '@/lib/products/pendingProducts'
 import { submitPendingProduct } from '@/lib/products/productSubmission'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
@@ -36,6 +36,7 @@ export function ProductCreation () {
   const [recoveryFailed, setRecoveryFailed] = useState(false)
   const individualRef = useRef(individual)
   const persistence = useRef<ReturnType<typeof createDraftPersistence> | null>(null)
+  const [createdWithoutImages, setCreatedWithoutImages] = useState(false)
 
   const activeBatch = useMemo(() => batch.filter((draft) => !isEmptyDraft(draft)), [batch])
   const batchErrors = useMemo(() => getBatchErrors(activeBatch), [activeBatch])
@@ -110,6 +111,8 @@ export function ProductCreation () {
   async function sendProduct (pending: PendingProduct, retry = false) {
     const response = await submitPendingProduct(pending, retry)
 
+    setCreatedWithoutImages(response.status === 'created' && !pending.sendImages && pending.draft.images.length > 0)
+
     if (retry && response.status === 'rejected') {
       setResult({
         status: 'unknown',
@@ -158,8 +161,10 @@ export function ProductCreation () {
   async function saveIndividual () {
     if (submitting.current || locked) return
 
+    const draft = individualRef.current
+
     setAttempted(true)
-    if (Object.keys(validateProductDraft(individual)).length) return
+    if (Object.keys(validateProductDraft(draft)).length) return
 
     submitting.current = true
     setSaving(true)
@@ -171,10 +176,11 @@ export function ProductCreation () {
       await persistence.current?.flush()
 
       const pending: PendingProduct = {
-        id: individual.id,
+        id: draft.id,
         createdAt: new Date().toISOString(),
-        draft: individual,
-        payload: getProductPayload(individual)
+        draft,
+        payload: getProductPayload(draft),
+        sendImages: true
       }
 
       await addPendingProduct(pending)
@@ -188,22 +194,25 @@ export function ProductCreation () {
       setSaving(false)
     }
   }
-  
+    
   async function retryIndividual () {
     if (submitting.current || recovering || recoveryFailed) return
-
-    const pending = pendingProducts.find(
-      (product) => product.id === individual.id
-    )
-
-    if (!pending) return
 
     submitting.current = true
     setSaving(true)
     setNotice('')
 
     try {
+      const pending = await getPendingProduct(individualRef.current.id)
+
+      if (!pending) {
+        setNotice('No se encontró la operación pendiente.')
+        return
+      }
+
       await sendProduct(pending, true)
+    } catch {
+      setNotice('No se pudo recuperar la operación pendiente.')
     } finally {
       submitting.current = false
       setSaving(false)
@@ -306,7 +315,7 @@ export function ProductCreation () {
         <div role='status' class={`alert alert-soft text-sm ${result.status === 'created' ? 'alert-success' : result.status === 'unknown' ? 'alert-warning' : 'alert-error'}`}>
           <div class='flex flex-col gap-1'>
             <span>{result.message}</span>
-            { result.status === 'created' && individual.images.length > 0 && <span>El producto se guardó sin imágenes.</span> }
+            { result.status === 'created' && createdWithoutImages && <span>El producto se guardó sin imágenes.</span> }
             { result.status !== 'rejected' && (
               <a class='link' href={`${API_URL}/products/${individual.id}?include=codes`} target='_blank' rel='noreferrer'>Consultar producto en Aegis</a>
             ) }
@@ -339,7 +348,7 @@ export function ProductCreation () {
       }
       { notice && <div class='alert alert-info alert-soft text-sm' role='status'>{notice}</div> }
       <div class='sticky bottom-0 z-10 flex flex-wrap gap-3 items-center justify-between py-3 bg-base-200 border-t border-base-content/15'>
-        <span class='text-xs text-base-content/50'>{mode === 'individual' ? 'Las imágenes todavía no se almacenan.' : 'Preparación de lotes · El guardado aún no está disponible.'}</span>
+        <span class='text-xs text-base-content/50'>{mode === 'individual' ? 'Las imágenes son opcionales.' : 'Preparación de lotes · El guardado aún no está disponible.'}</span>
         <div class='flex gap-2 ml-auto'>
           { mode === 'individual' && result?.status === 'created' ? (
             <Button color='primary' onClick={resetIndividual}>Crear otro producto</Button>
@@ -362,7 +371,13 @@ export function ProductCreation () {
             <Button fill='ghost' shape='square' size='sm' title='Cerrar' onClick={() => setDialog(null)}><Icon class='size-4'><IconX /></Icon></Button>
           </div>
           { editing && dialog.kind === 'codes' && <ProductCodesEditor codes={editing.codes} error={batchErrors.get(editing.id)?.codes} onChange={(codes) => updateBatchDraft(editing.id, { codes })} /> }
-          { editing && dialog.kind === 'images' && <ProductImagesEditor images={editing.images} onChange={(images) => updateBatchDraft(editing.id, { images })} /> }
+          { editing && dialog.kind === 'images' && (
+            <ProductImagesEditor
+              images={editing.images}
+              error={batchErrors.get(editing.id)?.images}
+              onChange={(images) => updateBatchDraft(editing.id, { images })}
+            />
+          ) }
           { dialog.kind === 'review' && <>
             <div class='grid grid-cols-3 gap-2 text-center bg-base-200 rounded-lg p-3'>
               <div><strong class='block text-xl'>{active.length}</strong><span class='text-xs text-base-content/60'>Productos</span></div>
@@ -370,13 +385,13 @@ export function ProductCreation () {
               <div><strong class='block text-xl'>{active.reduce((total, draft) => total + draft.images.length, 0)}</strong><span class='text-xs text-base-content/60'>Imágenes</span></div>
             </div>
             <div class='max-h-56 overflow-y-auto divide-y divide-base-content/10'>{active.map((draft) => <div key={draft.id} class='flex justify-between items-center gap-3 py-2 text-sm'><span class='min-w-0 truncate'>{draft.title}</span><span class='shrink-0 text-base-content/65'>{draft.saleCurrency} {draft.salePrice}</span></div>)}</div>
-            <p class='text-xs text-base-content/60'>{mode === 'individual' ? 'Las imágenes todavía no se almacenan. Si continúas, el producto se creará sin imágenes.' : 'El guardado de lotes aún no está disponible. Los productos permanecen en la tabla.'}</p>
+            <p class='text-xs text-base-content/60'>{mode === 'individual' ? 'Las imágenes adjuntas se optimizarán automáticamente.' : 'El guardado de lotes aún no está disponible. Los productos permanecen en la tabla.'}</p>
           </> }
           { dialog.kind === 'discard' && <p class='text-sm text-base-content/70'>Se perderán los datos de la modalidad actual. La otra modalidad conservará sus cambios.</p> }
           <div class='flex gap-2 justify-end'>
             <Button fill='ghost' onClick={() => setDialog(null)}>{editing ? 'Cerrar' : 'Volver'}</Button>
             { dialog.kind === 'discard' && <Button color='error' onClick={discard}>Descartar</Button> }
-            { dialog.kind === 'review' && mode === 'individual' && <Button color='primary' onClick={saveIndividual}>Crear sin imágenes</Button> }
+            { dialog.kind === 'review' && mode === 'individual' && <Button color='primary' onClick={saveIndividual}>Confirmar creación</Button> }
           </div>
         </div> }
       </dialog>

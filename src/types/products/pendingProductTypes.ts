@@ -5,4 +5,5 @@ export interface PendingProduct {
   createdAt: string
   draft: ProductDraft
   payload: ProductCreationPayload
+  sendImages?: boolean
 }
