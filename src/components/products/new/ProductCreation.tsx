@@ -7,7 +7,7 @@ import { addPendingProduct, getPendingProduct, getPendingProducts } from '@/lib/
 import { submitPendingProduct } from '@/lib/products/productSubmission'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
-import { IconArrowLeft, IconBoxes, IconPackage, IconSave, IconX } from '@/components/ui/Icons'
+import { IconBoxes, IconPackage, IconSave, IconX } from '@/components/ui/Icons'
 import { ProductIndividual } from './ProductIndividual'
 import { ProductBatch } from './ProductBatch'
 import { ProductCodesEditor } from './ProductCodesEditor'
@@ -295,10 +295,6 @@ export function ProductCreation () {
 
   return (
     <div class={`flex flex-col gap-5 w-full mx-auto min-w-0 ${mode === 'individual' ? 'max-w-6xl' : ''}`}>
-      <div class='flex items-start gap-3'>
-        <a href='/products' class='btn btn-ghost btn-square btn-sm mt-1' title='Volver al catálogo'><Icon class='size-5'><IconArrowLeft /></Icon></a>
-        <div class='flex flex-col gap-1'><span class='text-xs text-base-content/50'>Catálogo / Productos</span><h1 class='text-2xl font-semibold'>Nuevo producto</h1><p class='text-sm text-base-content/60'>Incorpora artículos a tu inventario.</p></div>
-      </div>
       <div class='grid grid-cols-2 gap-2 p-1 rounded-xl border border-base-content/15 bg-base-100 max-w-xl'>
         <button type='button' disabled={saving || recovering || recoveryFailed || result?.status === 'unknown'} aria-pressed={mode === 'individual'} class={`flex gap-3 items-center rounded-lg p-3 text-left ${mode === 'individual' ? 'bg-primary/10 text-primary' : 'text-base-content/60 shr:bg-base-200'}`} onClick={() => changeMode('individual')}><Icon class='size-5 shrink-0'><IconPackage /></Icon><span><span class='block font-semibold text-sm'>Individual</span><span class='hidden sm:block text-xs opacity-70'>Un artículo a la vez</span></span></button>
         <button type='button' disabled={saving || recovering || recoveryFailed || result?.status === 'unknown'} aria-pressed={mode === 'batch'} class={`flex gap-3 items-center rounded-lg p-3 text-left ${mode === 'batch' ? 'bg-primary/10 text-primary' : 'text-base-content/60 shr:bg-base-200'}`} onClick={() => changeMode('batch')}><Icon class='size-5 shrink-0'><IconBoxes /></Icon><span><span class='block font-semibold text-sm'>Por lotes</span><span class='hidden sm:block text-xs opacity-70'>Tabla o importación</span></span></button>
