@@ -31,7 +31,7 @@ export function ProductCodes ({ codes }: Props) {
   )
 }
 
-function CopyProductCode ({ code }: { code: ProductCode }) {
+export function CopyProductCode ({ code }: { code: ProductCode }) {
   const [state, setState] = useState<'none' | 'loading' | 'success' | 'failure'>('none')
 
   async function copy () {

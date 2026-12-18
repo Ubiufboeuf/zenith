@@ -1,0 +1,10 @@
+---
+import Layout from '@/layouts/layout.astro'
+import { ProductDetails } from '@/components/products/details/ProductDetails'
+
+const { id } = Astro.params
+---
+
+<Layout title='Producto' class='flex flex-col p-4 lg:p-6'>
+  <ProductDetails id={id!} client:load />
+</Layout>
