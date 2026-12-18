@@ -1,3 +1,5 @@
+import { saleDocument } from '@/lib/print/actions'
+import { loadSale } from '@/lib/print/loadSale'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { IconDownload, IconPlus, IconPrinter, IconX } from '@/components/ui/Icons'
@@ -40,6 +42,24 @@ export function CheckoutModal ({ beforeCheckout }: Props) {
   const payments = useNewSaleStore((state) => state.payments)
   const addPayment = useNewSaleStore((state) => state.addPayment)
   const setRest = useNewSaleStore((state) => state.setRest)
+
+  const [savedId, setSavedId] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [documentError, setDocumentError] = useState('')
+
+  async function handleDocument (action: 'download' | 'print') {
+    if (!savedId || busy) return
+    setBusy(true)
+    setDocumentError('')
+    try {
+      const doc = await saleDocument(await loadSale(savedId))
+      doc[action]()
+    } catch {
+      setDocumentError('No se pudo preparar el comprobante. Podés reintentar sin repetir la venta.')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const [saveError, setSaveError] = useState('')
@@ -98,7 +118,8 @@ export function CheckoutModal ({ beforeCheckout }: Props) {
 
     try {
       await beforeCheckout()
-      await checkout(draftId)
+      const result = await checkout(draftId)
+      setSavedId(result.saleId)
     } catch (err) {
       console.error('Error al guardar:', err)
 
@@ -199,6 +220,7 @@ export function CheckoutModal ({ beforeCheckout }: Props) {
         </>
       ) : (
         <>
+           {documentError && <p role='alert' class='text-sm text-error'>{documentError}</p>}
           { saveError && (
             <div
               role='alert'
@@ -213,7 +235,8 @@ export function CheckoutModal ({ beforeCheckout }: Props) {
               fill='soft'
               shape='square'
               title='Imprimir'
-              disabled={saveStatus === 'loading'}
+              onClick={() => handleDocument('print')}
+              disabled={saveStatus !== 'success' || !savedId || busy}
             >
               <Icon class='size-5'>
                 <IconPrinter />
@@ -224,7 +247,8 @@ export function CheckoutModal ({ beforeCheckout }: Props) {
               fill='soft'
               shape='square'
               title='Descargar copia'
-              disabled={saveStatus === 'loading'}
+              onClick={() => handleDocument('download')}
+              disabled={saveStatus !== 'success' || !savedId || busy}
             >
               <Icon class='size-5'>
                 <IconDownload />

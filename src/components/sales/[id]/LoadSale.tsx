@@ -65,5 +65,7 @@ export function LoadSale ({ id }: Props) {
   
   useEffect(() => {
     loadSale()
-  }, []) 
+  }, [])
+
+  return ''
 }

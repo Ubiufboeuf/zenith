@@ -53,10 +53,9 @@ export interface Payment {
   createdAt?: string
 }
 
-export interface SalePayment {
+export interface SalePayment extends Payment {
   id: string
   saleId: string
-  paymentId: string
 }
 
 export interface SaleWithDetails extends Sale {
