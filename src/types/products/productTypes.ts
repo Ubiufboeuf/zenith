@@ -45,3 +45,14 @@ export interface ProductFull extends Product {
   codes: ProductCode[]
   events: ProductEvent[]
 }
+
+export interface ProductImage {
+  id: string
+  contentType: string
+  byteSize: number
+  position: number
+}
+
+export interface ProductDetailsSectionProps {
+  product: ProductWithCodes | null
+}

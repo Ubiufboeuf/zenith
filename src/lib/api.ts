@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { API_URL } from '@/constants/envConstants'
-import type { ProductWithCodes } from '@/types/products/productTypes'
+import type { ProductWithCodes, ProductImage } from '@/types/products/productTypes'
 import type { Sale, SalePayload } from '@/types/sales/saleTypes'
 import type { ProductCreationPayload, DraftImage } from '@/lib/products/productDraft'
 
@@ -225,4 +225,46 @@ export async function createProduct (payload: ProductCreationPayload, images: Dr
       message: 'No se pudo confirmar la creación del producto'
     }
   }
+}
+
+export async function getProduct (id: string, signal?: AbortSignal): Promise<ProductWithCodes | null> {
+  const response = await fetch(`${API_URL}/products/${encodeURIComponent(id)}?include=codes`, { signal })
+
+  if (response.status === 404) return null
+
+  if (!response.ok) {
+    throw new Error('Error recuperando el producto')
+  }
+
+  const data = await response.json()
+
+  if (data.success !== true || !data.product) {
+    throw new Error('Respuesta de producto inválida')
+  }
+
+  const product = structureProductByApiProduct(data.product)
+
+  if (!product || product.id !== id) {
+    throw new Error('Producto inválido')
+  }
+
+  return product
+}
+
+export async function getProductImages (id: string, signal?: AbortSignal): Promise<ProductImage[]> {
+  const response = await fetch(`${API_URL}/products/${encodeURIComponent(id)}/images`, { signal })
+
+  if (!response.ok) {
+    throw new Error('Error recuperando la galería')
+  }
+
+  const data = await response.json()
+
+  if (data.success !== true || !Array.isArray(data.images)) {
+    throw new Error('Respuesta de imágenes inválida')
+  }
+
+  const images: ProductImage[] = data.images
+
+  return [...images].sort((a, b) => a.position - b.position)
 }
