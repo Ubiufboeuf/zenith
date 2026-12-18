@@ -40,7 +40,7 @@ export function ProductCommercialInfo ({ product }: ProductDetailsSectionProps) 
 
               {product.stock <= 0 && (
                 <span class={`badge badge-soft badge-sm ${
-                  product.stock < 0 ? 'badge-error' : 'badge-neutral'
+                  product.stock < 0 ? 'badge-error' : ''
                 }`}>
                   {product.stock < 0 ? 'Negativo' : 'Sin stock'}
                 </span>
