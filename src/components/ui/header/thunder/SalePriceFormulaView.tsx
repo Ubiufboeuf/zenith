@@ -29,7 +29,7 @@ export function SalePriceFormulaView ({ command, onBack, onApplied }: Props) {
   const isDiscount = field === 'discount'
   const title = isPrice ? 'Actualizar precios' : isDiscount ? 'Actualizar descuentos individuales' : 'Actualizar cantidades'
   const label = isPrice ? 'Precio unitario' : isDiscount ? 'Descuento (%)' : 'Cantidad'
-  const variables = isPrice ? 'compra = costo; venta = precio unitario actual. En la moneda de cada artículo.' : 'cantidad = cantidad actual; descuento = porcentaje de descuento individual (0–100).'
+  const variables = isPrice ? 'original = precio de catálogo · venta = precio actual · compra = costo · iva = factor de la línea. Ejemplo: original sin iva + iva * ganancia de 1.3' : 'cantidad = cantidad actual; descuento = porcentaje de descuento individual (0–100).'
 
   const plan = useMemo(() => {
     const expression = normalizeSaleExpression(formula)
@@ -107,7 +107,7 @@ export function SalePriceFormulaView ({ command, onBack, onApplied }: Props) {
           <input type='checkbox' class='checkbox checkbox-sm checkbox-accent' checked={selected.has(line.id)} onChange={event => toggle(line.id, event.currentTarget.checked)} />
           <div class='min-w-0 flex-1'>
             <strong class='block break-words text-sm'>{line.product.title}</strong>
-            <span class='block text-xs text-base-content/60'>{isPrice && `Compra: ${formatCurrency(line.product.costPrice, line.product.costCurrency)} · `}Cantidad: {line.quantity}{!line.enabled && ' · Deshabilitado'}</span>
+            <span class='block text-xs text-base-content/60'>{isPrice && `Compra: ${formatCurrency(line.product.costPrice, line.product.costCurrency)} · Original: ${formatCurrency(line.product.salePrice, line.product.saleCurrency)} · IVA: ${line.ivaRate}% · `}Cantidad: {line.quantity}{!line.enabled && ' · Deshabilitado'}</span>
             <span class='text-sm tabular-nums'>{format(row.previous)} → {row.next === undefined ? '—' : format(row.next)}</span>
             {row.error && <span class='block text-xs text-error'>{row.error}</span>}
             {isPrice && row.next === 0 && <span class='block text-xs text-warning'>El precio quedará en cero</span>}

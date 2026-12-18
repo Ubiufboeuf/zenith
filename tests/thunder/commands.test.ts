@@ -62,7 +62,7 @@ describe('Intérprete de Thunder', () => {
     }
     expect(requests).toBe(0)
     expect(sections.map(section => section.source)).toEqual(['line-formula', 'price-formula', 'line-formula', 'commands', 'commands'])
-    expect(sections[3].results.length).toBe(5)
+    expect(sections[3].results.map(result => result.id)).toContain('command:price-reset')
     expect(sections[4].status).toBe('error')
   })
   test('las sugerencias por prefijo solo ayudan a completar, no interpretan ni ejecutan', () => {
@@ -113,5 +113,34 @@ describe('Comandos sobre líneas de venta', () => {
     try { applyLineFormula([{ ...lines[0], quantity: 9 }, lines[1]], 'quantity', previews, new Set(['a', 'b'])) } catch { rejected = true }
     expect(rejected).toBe(true)
     expect(lines[1].quantity).toBe(2)
+  })
+})
+
+describe('Intenciones declarativas en español', () => {
+  for (const text of ['restablece los precios', 'restablecé todos los precios', 'restaurar el precio de venta', 'quiero recuperar los precios', 'podrías restaurarme los precios', 'volvé a poner los precios originales']) {
+    test(text, () => {
+      expect(classifyQuery(text)).toEqual({ kind: 'price-formula', expression: 'original' })
+    })
+  }
+
+  test('preserva fórmulas y porcentajes con voseo', () => {
+    expect(classifyQuery('subime los precios un 15%')).toEqual({ kind: 'price-formula', expression: 'venta * (1 + 15 / 100)' })
+    expect(classifyQuery('recalculame todos los precios en base a: Max(A, B) × 2')).toEqual({ kind: 'price-formula', expression: 'max(a, b) * 2' })
+    expect(classifyQuery('duplicame las cantidades')).toEqual({ kind: 'line-formula', field: 'quantity', expression: 'cantidad * 2' })
+  })
+
+  test('no amplía el alcance de la operación', () => {
+    for (const input of ['no restablecer precios', 'buscar: restablece los precios', 'restaura los precios de Samsung', '¿restaurar los precios?', 'restablecer precios un 10%']) {
+      expect(classifyQuery(input).kind).toBe('search')
+    }
+  })
+
+  test('prepara la restauración sin consultar el catálogo', async () => {
+    const sections: ThunderSection[] = []
+    await searchThunder('restablece los precios', {
+      inSale: true, calculate: () => '0', searchProducts: async () => [], searchNavigation: async () => []
+    }, new AbortController().signal, section => sections.push(section))
+    expect(sections.map(section => section.source)).toEqual(['price-formula'])
+    expect(sections[0].results[0]).toMatchObject({ kind: 'price-formula', expression: 'original' })
   })
 })

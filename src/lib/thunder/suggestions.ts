@@ -1,9 +1,12 @@
+import { splitSpanish } from '@mangufaf/thunder/es'
+import { resetExample } from './saleLanguage'
 import { createThunder } from '@mangufaf/thunder'
 import { normalizeCommandText, suggestCommands } from './commands'
 import type { CommandExample } from './commands'
 
 // Cada dirección y multiplicador tiene su propia sugerencia.
 const actions = [
+  { ...resetExample, phrases: resetExample.aliases },
   { id: 'price-update', phrases: ['actualizar precios', 'recalcular precios', 'recalcula precios', 'cambiar precios'], title: 'Actualizar precios', query: 'precio de venta = compra * 1.22 * 1.3' },
   { id: 'price-increase', phrases: ['aumentar precios', 'subir precios', 'incrementar precios'], title: 'Aumentar precios', query: 'aumentar precios un 10%' },
   { id: 'price-decrease', phrases: ['bajar precios', 'reducir precios', 'disminuir precios'], title: 'Reducir precios', query: 'bajar precios un 10%' },
@@ -16,16 +19,11 @@ const actions = [
 const engine = createThunder({ actions, normalize: normalizeCommandText })
 
 export async function findSuggestions (input: string, inSale: boolean, signal: AbortSignal): Promise<CommandExample[]> {
-  const text = normalizeCommandText(input)
-  if (text.length < 3 || /^buscar\s*:|[¿?]|\b(?:no|nunca|sin|si|como)\b/.test(text)) return []
+  const parsed = splitSpanish(input)
+  if (!parsed || input.trim().length < 3) return []
   const prefix = suggestCommands(input, inSale)
   if (!inSale) return prefix
-
-  // Separar antes de normalizar para conservar la expresión original.
-  const parts = /^(.+?)(?:\s+en base a\b\s*:?\s*|\s*=\s*|\s+seg[uú]n\s+)(.+)$/iu.exec(input)
-  const percent = /^(.+?)\s+(?:(?:en|del|de)\s+)?(?:un\s+)?(\d+(?:[.,]\d+)?)\s*%$/i.exec(input)
-  const head = normalizeCommandText(parts?.[1] ?? percent?.[1] ?? input)
-    .replace(/^por favor,? /, '').replace(/\b(?:todos los|las|los)\s+/g, '')
+  const { text: head, expression: parts, percent } = parsed
   if (!parts && !percent) {
     const matches = actions.filter(action => action.phrases.some(phrase => phrase.startsWith(head)))
     if (matches.length) return matches.map(({ id, title, query }) => ({ id, title, query, saleOnly: true }))
@@ -37,10 +35,10 @@ export async function findSuggestions (input: string, inSale: boolean, signal: A
   let completion = query
   if (parts) {
     if (id !== 'price-update') return []
-    completion = 'precio de venta = ' + parts[2]
+    completion = 'precio de venta = ' + parts
   } else if (percent) {
     if (!['price-increase', 'price-decrease', 'discount-item'].includes(id)) return []
-    completion = query.replace('10%', percent[2] + '%')
+    completion = query.replace('10%', percent + '%')
   } else if (/[\d%=]/.test(input)) return []
   return [{ id, title, query: completion, saleOnly: true }]
 }

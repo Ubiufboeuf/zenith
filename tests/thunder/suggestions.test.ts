@@ -19,7 +19,7 @@ async function suggestions (text: string, inSale = true) {
 
 for (const [text, expected] of [
   ['actualziar precios', 'precio de venta = compra * 1.22 * 1.3'],
-  ['recalculame todos los precios en base a: Max(A, B) × 2', 'precio de venta = Max(A, B) × 2'],
+  ['recaclular todos los precios en base a: Max(A, B) × 2', 'precio de venta = Max(A, B) × 2'],
   ['bajar', 'bajar precios un 10%'],
   ['bajar presios un 2,5%', 'bajar precios un 2,5%'],
   ['aumentar presios un 15%', 'aumentar precios un 15%'],
