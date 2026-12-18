@@ -1,3 +1,4 @@
+import { findSuggestions } from './suggestions'
 import { suggestCommands } from './commands'
 import { classifyQuery, normalizeExpression } from './query'
 import type { ThunderDependencies, ThunderResult, ThunderSection, ThunderSource } from './types'
@@ -91,10 +92,15 @@ export async function searchThunder (
     return
   }
 
-  if (intent.text && !/^buscar\s*:/i.test(query.trim())) {
-    const examples = suggestCommands(intent.text, dependencies.inSale ?? false)
-    if (examples.length) {
-      ready('commands', examples.map(example => ({ ...example, id: `command:${example.id}`, kind: 'command-example' })))
+  async function suggest (text: string) {
+    if (/^buscar\s*:/i.test(query.trim())) return
+    try {
+      const examples = await findSuggestions(text, dependencies.inSale ?? false, signal)
+      if (examples.length) {
+        ready('commands', examples.map(example => ({ ...example, id: `command:${example.id}`, kind: 'command-example' })))
+      }
+    } catch {
+      if (!signal.aborted) error('commands', 'No se pudieron consultar las sugerencias')
     }
   }
 
@@ -126,5 +132,5 @@ export async function searchThunder (
     return
   }
 
-  await Promise.all([navigation, searchProducts(intent.text)])
+  await Promise.all([navigation, searchProducts(intent.text), suggest(intent.text)])
 }
