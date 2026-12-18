@@ -21,7 +21,7 @@ export function ProductThumbnail ({ productId, imageId }: Props) {
         { imageId && failedImage !== imageId ? (
           <button
             type='button'
-            class='size-full cursor-zoom-in'
+            class='size-full cursor-zoom-in rounded-[inherit] focus-visible:-outline-offset-2'
             aria-label='Ampliar imagen del producto'
             onClick={(event) => {
               event.stopPropagation()
@@ -37,7 +37,7 @@ export function ProductThumbnail ({ productId, imageId }: Props) {
               loading='lazy'
               decoding='async'
               draggable={false}
-              class='size-full object-contain'
+              class='size-full object-contain rounded-[inherit]'
               onError={() => setFailedImage(imageId)}
             />
           </button>

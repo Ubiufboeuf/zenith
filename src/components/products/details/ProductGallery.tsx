@@ -73,7 +73,7 @@ export function ProductGallery ({ id, title }: Props) {
 
   return (
     <section
-      class='flex flex-col gap-3 min-w-0'
+      class='flex flex-col gap-3 min-w-0 lg:sticky lg:top-20 lg:self-start'
       aria-label='Galería del producto'
       aria-busy={loading}
       onKeyDown={(event) => {
@@ -91,7 +91,7 @@ export function ProductGallery ({ id, title }: Props) {
         }
       }}
     >
-      <div class='group relative flex items-center justify-center aspect-square w-full max-h-[55dvh] overflow-hidden rounded-2xl bg-base-100 border border-base-content/10'>
+      <div class='group relative flex items-center justify-center aspect-square w-full max-h-[55dvh] lg:max-h-[min(55dvh,calc(100dvh-12rem))] overflow-hidden rounded-2xl bg-base-100 border border-base-content/10'>
         {loading ? (
           <div class='skeleton absolute inset-0 rounded-none' />
         ) : error ? (
@@ -152,7 +152,7 @@ export function ProductGallery ({ id, title }: Props) {
 
                 <button
                   type='button'
-                  class='absolute inset-0 flex items-center justify-center p-5 sm:p-8 cursor-zoom-in'
+                  class='absolute inset-0 flex items-center justify-center p-5 sm:p-8 cursor-zoom-in rounded-[inherit] focus-visible:-outline-offset-2'
                   aria-label='Ampliar imagen'
                   onClick={() => {
                     if (loadedImage === selectedImage.id) {
@@ -166,7 +166,7 @@ export function ProductGallery ({ id, title }: Props) {
                     alt={title ?? 'Imagen del producto'}
                     draggable={false}
                     decoding='async'
-                    class={`size-full object-contain transition-opacity duration-200 ${
+                    class={`size-full object-contain rounded-[inherit] transition-opacity duration-200 ${
                       loadedImage === selectedImage.id
                         ? 'opacity-100'
                         : 'opacity-0'
