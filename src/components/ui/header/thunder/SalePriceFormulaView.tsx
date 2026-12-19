@@ -1,11 +1,7 @@
-import { calc } from '@mangufaf/zalk'
+import { planSaleCommand } from '@/lib/thunder/salePlan'
 import { useMemo, useState } from 'preact/hooks'
 import { Button } from '@/components/ui/Button'
 import { useNewSaleStore } from '@/stores/newSaleStore'
-import { convertToCurrency } from '@/lib/currencies'
-import { applySalePrices, previewSalePrices } from '@/lib/sales/priceFormula'
-import { applyLineFormula, previewLineFormula } from '@/lib/sales/lineFormula'
-import { normalizeSaleExpression } from '@/lib/thunder/commands'
 import type { SaleCommand } from '@/lib/thunder/commands'
 import { canAddSaleProduct } from '@/lib/thunder/saleContext'
 import { formatCurrency } from '@/utils/currencies'
@@ -31,18 +27,7 @@ export function SalePriceFormulaView ({ command, onBack, onApplied }: Props) {
   const label = isPrice ? 'Precio unitario' : isDiscount ? 'Descuento (%)' : 'Cantidad'
   const variables = isPrice ? 'original = precio de catálogo · venta = precio actual · compra = costo · iva = factor de la línea. Ejemplo: original sin iva + iva * ganancia de 1.3' : 'cantidad = cantidad actual; descuento = porcentaje de descuento individual (0–100).'
 
-  const plan = useMemo(() => {
-    const expression = normalizeSaleExpression(formula)
-    if (command.kind === 'price-formula') {
-      const previews = previewSalePrices(lines, expression, (text, vars) => calc(text, vars), convertToCurrency)
-      return {
-        rows: previews.map(row => ({ id: row.id, previous: row.previousPrice, next: row.nextPrice, error: row.error })),
-        apply: (selection: ReadonlySet<string>) => applySalePrices(lines, previews, selection)
-      }
-    }
-    const previews = previewLineFormula(lines, command.field, expression, (text, vars) => calc(text, vars))
-    return { rows: previews, apply: (selection: ReadonlySet<string>) => applyLineFormula(lines, command.field, previews, selection) }
-  }, [lines, formula, command])
+  const plan = useMemo(() => planSaleCommand(lines, { ...command, expression: formula }), [lines, formula, command])
 
   const chosen = plan.rows.filter(row => selected.has(row.id))
   const changed = chosen.filter(row => row.next !== undefined && row.next !== row.previous)
@@ -67,7 +52,7 @@ export function SalePriceFormulaView ({ command, onBack, onApplied }: Props) {
 
   function apply () {
     const state = useNewSaleStore.getState()
-    if (!canApply || state.isCheckoutModalOpen || !canAddSaleProduct() || location.pathname.replace(/\/$/, '') !== '/sales/new') return
+    if (!canApply || state.isCheckoutModalOpen || !canAddSaleProduct()) return
     if (state.listedItems !== lines || state.draftId !== initialDraftId) {
       setMessage('La venta cambió. Vuelve a abrir la operación y revisa los valores.')
       return

@@ -1,3 +1,4 @@
+import { SaleLink } from '@/components/link/SaleLink'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { NewSaleSkeleton } from './states/NewSaleSkeleton'
 import { PendingSaleView } from './states/PendingSaleView'
@@ -280,7 +281,9 @@ export function NewSaleWorkspace () {
         disabled={isSwitching || isRetrying || state.status === 'loading'}
         onSelect={selectDraft}
         onDelete={discardDraft}
-      />
+      >
+        {state.status === 'ready' && !isSwitching && <SaleLink draftId={state.draft.draftId} />}
+      </SaleDraftManager>
       <div class='flex flex-1 min-w-0 min-h-0'>
         {renderContent()}
       </div>

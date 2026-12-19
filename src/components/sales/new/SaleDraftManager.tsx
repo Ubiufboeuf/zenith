@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { Button } from '@/components/ui/Button'
 import { getSaleDrafts } from '@/lib/sales/saleDrafts'
@@ -7,13 +8,14 @@ import type { SaleDraft } from '@/types/sales/saleDraftTypes'
 import type { PendingSale } from '@/types/sales/pendingSaleTypes'
 
 interface Props {
+  children?: ComponentChildren
   activeDraftId?: string
   disabled: boolean
   onSelect: (draftId?: string) => void
   onDelete: (draftId: string) => void
 }
 
-export function SaleDraftManager ({ activeDraftId, disabled, onSelect, onDelete }: Props) {
+export function SaleDraftManager ({ activeDraftId, disabled, onSelect, onDelete, children }: Props) {
   const [drafts, setDrafts] = useState<SaleDraft[]>([])
   const [operations, setOperations] = useState<PendingSale[]>([])
   const [error, setError] = useState('')
@@ -97,6 +99,7 @@ export function SaleDraftManager ({ activeDraftId, disabled, onSelect, onDelete 
           ) }
         </div>
       </details>
+      {children}
     </div>
   )
 }

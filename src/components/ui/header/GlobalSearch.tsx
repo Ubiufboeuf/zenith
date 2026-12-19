@@ -27,7 +27,7 @@ const sectionTitles: Record<ThunderSource, string> = {
 }
 
 function isSalePage () {
-  return location.pathname.replace(/\/$/, '') === '/sales/new'
+  return location.pathname.replace(/\/$/, '') === '/sales/new' || canAddSaleProduct()
 }
 
 export function GlobalSearch () {

@@ -1,7 +1,7 @@
 import { io, type Socket } from 'socket.io-client'
 import { API_URL } from '@/constants/envConstants'
 import { Emitter } from './emitter'
-import type { LinkDevice, LinkEvents, LinkInvitation, LinkSession, LinkStatus } from '@/types/linkTypes'
+import type { LinkActions, LinkRequest, LinkedSale, LinkDevice, LinkEvents, LinkInvitation, LinkSession, LinkStatus } from '@/types/linkTypes'
 
 interface LinkState {
   device: LinkDevice
@@ -15,6 +15,7 @@ interface LinkReply {
 
 export class ZenithLink<Events extends LinkEvents = LinkEvents> {
   #socket?: Socket
+  #handler?: (request: LinkRequest) => LinkActions[keyof LinkActions]['result']
   #emitter = new Emitter<Events>()
   #device?: LinkDevice
   #session?: LinkSession
@@ -78,6 +79,28 @@ export class ZenithLink<Events extends LinkEvents = LinkEvents> {
     await this.leaveSession()
   }
 
+  async request<K extends keyof LinkActions> (event: K, data: LinkActions[K]['data']): Promise<LinkActions[K]['result']> {
+    const host = this.getHost()
+    if (!this.isGuest() || !host || !this.#socket?.connected) throw new Error('Sin anfitrión vinculado.')
+    const response = await this.#socket.timeout(6500).emitWithAck('link:action', host.id, { event, data })
+      .catch(() => { throw new Error('Sin confirmación. Revisá la venta antes de repetir la acción.') })
+    if (response.error) throw new Error(response.error)
+    if (this.getHost()?.id !== host.id) throw new Error('La vinculación cambió.')
+    return response.value
+  }
+
+  handleActions (handler: (request: LinkRequest) => LinkActions[keyof LinkActions]['result']) {
+    this.#handler = handler
+    return () => {
+      if (this.#handler === handler) this.#handler = undefined
+    }
+  }
+
+  publishSale (sale: LinkedSale | null) {
+    const guest = this.getDevices()[0]
+    if (this.isHost() && guest && this.#socket?.connected) this.#socket.emit('sale:update', guest.id, sale)
+  }
+
   async ping () {
     await this.#request('link:ping', this.#session?.id)
   }
@@ -122,6 +145,19 @@ export class ZenithLink<Events extends LinkEvents = LinkEvents> {
     })
     socket.on('connect_error', update)
     socket.on('link:state', (state: LinkState | null) => this.#setSession(state))
+    socket.on('sale:update', (hostId: string, sale: LinkedSale | null) => {
+      if (this.isGuest() && this.getHost()?.id === hostId) this.#emitter.emit('sale:update', sale)
+    })
+    socket.on('link:action', (guestId: string, request: LinkRequest, reply: (response: unknown) => void) => {
+      if (!this.isHost() || this.getDevices()[0]?.id !== guestId || !this.#handler) {
+        return reply({ error: 'El anfitrión todavía no compartió una venta.' })
+      }
+      try {
+        reply({ value: this.#handler(request) })
+      } catch (error) {
+        reply({ error: error instanceof Error ? error.message : 'No se pudo realizar la acción.' })
+      }
+    })
     socket.on('link:ping', (sessionId: string, reply: (ok: boolean) => void) => {
       const peer = this.getDevices()[0]
       if (!peer || sessionId !== this.#session?.id) return reply(false)

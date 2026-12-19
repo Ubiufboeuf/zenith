@@ -1,3 +1,4 @@
+import { canAddSaleProduct } from './saleContext'
 import { getProducts } from '@/lib/api'
 import { createProductSearch } from '@/lib/search/lake/products'
 import { useNewSaleStore } from '@/stores/newSaleStore'
@@ -19,7 +20,7 @@ export function createThunderCatalog () {
 
   async function query (text: string, signal: AbortSignal): Promise<ProductResult[]> {
     const saleProducts = useNewSaleStore.getState().products
-    const localProducts = location.pathname.replace(/\/$/, '') === '/sales/new' && saleProducts.length > 0
+    const localProducts = canAddSaleProduct() && saleProducts.length > 0
       ? saleProducts
       : undefined
 
