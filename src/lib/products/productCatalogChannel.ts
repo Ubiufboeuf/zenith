@@ -1,4 +1,4 @@
-import { waterfall } from '@/events/emitter'
+import { waterfall } from '@/models/emitter'
 
 const CHANNEL_NAME = 'zenith:products:catalog'
 

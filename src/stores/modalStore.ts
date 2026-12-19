@@ -1,4 +1,4 @@
-import { waterfall } from '@/events/emitter'
+import { waterfall } from '@/models/emitter'
 
 export const MODALS = {
   FILTER_PRODUCTS: 'filter-products',

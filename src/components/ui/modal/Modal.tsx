@@ -1,4 +1,4 @@
-import { waterfall } from '@/events/emitter'
+import { waterfall } from '@/models/emitter'
 import { closeModal } from '@/stores/modalStore'
 import type { ComponentChildren, TargetedMouseEvent } from 'preact'
 import { useEffect } from 'preact/hooks'

@@ -3,7 +3,7 @@ import { Button } from '../../Button'
 import { Icon } from '../../Icon'
 import { IconFilter } from '../../Icons'
 import { useEffect, useRef } from 'preact/hooks'
-import { waterfall } from '@/events/emitter'
+import { waterfall } from '@/models/emitter'
 
 export function Filters ({ modal }: { modal: string }) {
   const filterButtonRef = useRef<HTMLElement>()
