@@ -1,4 +1,4 @@
-import { IconMetrics, IconCart, IconDashboard, IconDeliveryNote, IconMail, IconPackage, IconUsers } from '@/components/ui/Icons'
+import { IconMetrics, IconCart, IconDashboard, IconDeliveryNote, IconMail, IconPackage, IconUsers, IconConnection } from '@/components/ui/Icons'
 import type { SidebarSection } from '@/types/ui/sidebarTypes'
 
 export const SIDEBAR_SECTIONS: SidebarSection[] = [
@@ -24,6 +24,11 @@ export const SIDEBAR_SECTIONS: SidebarSection[] = [
         name: 'Remitos',
         path: 'remitos',
         icon: IconDeliveryNote
+      },
+      {
+        name: 'Link',
+        path: '/link',
+        icon: IconConnection
       }
     ]
   },
