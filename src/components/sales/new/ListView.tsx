@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { LensButton } from '@/components/products/LensButton'
 import { Table } from '@/components/ui/table/Table'
 import type { ProductWithCodes } from '@/types/products/productTypes'
 import type { TableColumn } from '@/types/ui/tableTypes'
@@ -50,6 +51,7 @@ const columns: TableColumn<ListedItem>[] = [
 
 export function ListView () {
   const products = useNewSaleStore((state) => state.products)
+  const checkout = useNewSaleStore(state => state.isCheckoutModalOpen)
   const setProducts = useNewSaleStore((state) => state.setProducts)
   const listedItems = useNewSaleStore((state) => state.listedItems)
 
@@ -231,7 +233,7 @@ export function ListView () {
           ) }
         </div>
       </div>
-      <div class='flex items-center gap-2'>
+      <div class='flex flex-wrap items-center gap-2'>
         <Button fill={page !== 1 ? 'ghost' : 'outline'} class={`${page !== 1 ? '' : 'current'} gap-3 [.current]:border-base-content/10 [.current]:bg-base-100`} onClick={() => setPage(1)}>
           <Icon class='size-5'>
             <IconList />
@@ -247,6 +249,8 @@ export function ListView () {
           <strong class='font-semibold text-base-content/80'>Buscar</strong>
           <Keybinds keys='F2' onBind={() => setPage(2)} when={whenToFocus} />
         </Button>
+
+        <LensButton products={products} onSelect={handleAddProduct} disabled={checkout} />
 
         { page === 2 && (
           <Pagination

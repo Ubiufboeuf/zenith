@@ -1,3 +1,4 @@
+import { LensButton } from '@/components/products/LensButton'
 import { getAmountToDisplayFromDefaultCurrency } from '@/lib/currencies'
 import { useMobileStore } from '@/stores/mobileStore'
 import { useNewSaleStore } from '@/stores/newSaleStore'
@@ -12,13 +13,15 @@ import { BarcodeScanner } from '../ui/BarcodeScanner'
 
 interface Props {
   listedItems: ListedItem[]
-  onAddProduct: (id: string) => void
+  onAddProduct: (id: string) => boolean
 }
 
 export function MobileListView ({ listedItems, onAddProduct }: Props) {
   const newSalePanel = useMobileStore((state) => state.newSalePanel)
   const setNewSalePanel = useMobileStore((state) => state.setNewSalePanel)
   
+  const products = useNewSaleStore(state => state.products)
+  const checkout = useNewSaleStore(state => state.isCheckoutModalOpen)
   const total = useNewSaleStore((state) => state.total)
   const saleCurrency = useNewSaleStore((state) => state.currency)
   const openCheckoutModal = useNewSaleStore((state) => state.openCheckoutModal)
@@ -27,7 +30,6 @@ export function MobileListView ({ listedItems, onAddProduct }: Props) {
   const [scanFeedback, setScanFeedback] = useState('')
 
   function handleScan (code: string) {
-    const products = useNewSaleStore.getState().products
     const matches = products.filter((product) =>
       product.codes.some((entry) => entry?.code === code)
     )
@@ -75,6 +77,7 @@ export function MobileListView ({ listedItems, onAddProduct }: Props) {
             Busca por código, nombre, marca...
           </span>
         </button>
+        <LensButton products={products} onSelect={onAddProduct} disabled={checkout || newSalePanel !== 'products'} />
         <Button
           shape='square'
           fill='soft'

@@ -5,7 +5,8 @@
     "**/*"
   ],
   "exclude": [
-    "dist"
+    "dist",
+    "public/zenith-lens/runtime"
   ],
   "compilerOptions": {
     "jsx": "react-jsx",

@@ -15,6 +15,7 @@ export default defineConfig([
     '**/.astro/**',
     '**/.vercel/**',
     '**/coverage/**',
+    'public/zenith-lens/runtime/**',
     '**/.git/**'
   ]),
   { files: ['**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'], plugins: { js }, extends: ['js/recommended'], languageOptions: { globals: globals.browser } },

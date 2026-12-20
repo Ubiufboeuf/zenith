@@ -1,3 +1,4 @@
+import { LensButton } from './LensButton'
 import { ProductsTable } from './ProductsTable'
 import { structureProductByApiProduct } from '@/lib/api'
 import { BarcodeScanner } from '../ui/BarcodeScanner'
@@ -85,6 +86,7 @@ export function ProductsView ({ onAdd, disabled }: Props = {}) {
             filterModal={MODALS.FILTER_PRODUCTS}
           />
         </div>
+        <LensButton products={unfilteredItems} onAdd={onAdd} disabled={loading || !!error || disabled || scanning} />
         {!onAdd && <NewProduct />}
       </div>
 
