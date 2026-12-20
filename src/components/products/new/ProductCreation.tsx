@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { link } from '@/models/link'
+import { scanProductCode } from '@/lib/products/scanProductCode'
+import { v4 as editorId } from 'uuid'
+import { useLayoutEffect, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { createProductDraft, getProductPayload, getBatchErrors, isEmptyDraft, validateProductDraft, type ProductDraft } from '@/lib/products/productDraft'
 import { API_URL } from '@/constants/envConstants'
 import type { ProductCreationResult } from '@/lib/api'
@@ -157,6 +160,16 @@ export function ProductCreation () {
 
     persistence.current?.save(updated)
   }
+
+  useLayoutEffect(() => {
+    if (mode !== 'individual' || locked) return
+    return link.bindProduct(editorId(), value => {
+      if (submitting.current || individualRef.current.id !== individual.id) throw new Error('El producto cambió.')
+      const changes = scanProductCode(individualRef.current, value)
+      updateIndividual(changes)
+      return (changes.mainCode ? 'Principal · ' : 'Secundario · ') + value
+    })
+  }, [mode, locked, individual.id])
 
   async function saveIndividual () {
     if (submitting.current || locked) return

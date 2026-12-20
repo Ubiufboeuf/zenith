@@ -31,7 +31,8 @@ import { LinkButton } from '../LinkButton'
   </div>
 
   <div class='flex items-center gap-2 shrink-0'>
-    <ServerStatusBadge />
+    <div id='header-link' class='empty:hidden' />
+    <div class='hidden sm:block'><ServerStatusBadge /></div>
     <Notifications client:load />
     <UserProfile client:load />
   </div>

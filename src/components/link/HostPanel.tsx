@@ -59,11 +59,11 @@ export function HostPanel () {
 
   return <div class='flex flex-col items-center gap-4 text-center'>
     <p class='text-sm text-base-content/70'>Escaneá el QR desde el otro dispositivo o ingresá el código en Huésped.</p>
-    <div class='size-52 grid place-items-center bg-base-200 rounded-xl'>
+    <div class='w-52 max-w-full aspect-square max-sm:w-[min(50vw,28dvh)] grid place-items-center bg-base-200 rounded-xl'>
       {qr ? <img class='size-full rounded-xl' src={qr} alt='QR de vinculación' /> : !error && <span class='loading loading-spinner' />}
     </div>
     {invitation && <div class='flex flex-col items-center gap-2'>
-      <div class='otp otp-joined otp-lg *:flex *:items-center *:justify-center *:font-bold' aria-label='Código de vinculación'>
+      <div class='otp otp-joined sm:otp-lg *:flex *:items-center *:justify-center *:font-bold' aria-label='Código de vinculación'>
         {Array.from(invitation.code, (digit, i) => <span key={i}>{digit}</span>)}
       </div>
       <Progress progress={`${Math.min(100, seconds * 1000 / invitation.ttlMs * 100)}%`} class='w-full h-1 bg-base-300 text-accent rounded-full' />

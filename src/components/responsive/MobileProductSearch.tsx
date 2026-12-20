@@ -1,14 +1,12 @@
+import { MobileProductResults } from './MobileProductResults'
 import { useState } from 'preact/hooks'
 import { useMobileStore } from '@/stores/mobileStore'
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import { createProductSearch } from '@/lib/search/lake/products'
 import { useLakeSearch } from '@/hooks/useLakeSearch'
-import { formatCurrency } from '@/utils/currencies'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
-import { IconArrowLeft, IconPlus, IconSearch, IconX } from '../ui/Icons'
-import { Pagination } from '../ui/search/Pagination'
-import { usePagination } from '@/hooks/usePagination'
+import { IconArrowLeft, IconSearch, IconX } from '../ui/Icons'
 
 interface Props {
   onAddProduct: (id: string) => void
@@ -20,7 +18,6 @@ export function MobileProductSearch ({ onAddProduct }: Props) {
   const [query, setQuery] = useState('')
 
   const { results, searching } = useLakeSearch(products, query, createProductSearch)
-  const pagination = usePagination(results, query)
 
   function handleAddProduct (id: string) {
     onAddProduct(id)
@@ -58,54 +55,7 @@ export function MobileProductSearch ({ onAddProduct }: Props) {
         </span>
       </div>
 
-      <div
-        class='flex-1 min-h-0 overflow-y-auto px-2 pb-4'
-        aria-busy={searching}
-        inert={searching}
-      >
-        <div class='flex flex-col gap-2'>
-          {pagination.rows.map((product) => {
-            const { id, title, subtitle, codes, salePrice, saleCurrency, stock } = product
-            const mainCode = codes.find((code) => code?.isMain)?.code
-
-            return (
-              <button
-                key={id}
-                type='button'
-                class='card w-full p-3 gap-2 border border-base-content/20 bg-base-100 text-left active:bg-base-200'
-                onClick={() => handleAddProduct(id)}
-              >
-                <div class='flex items-start gap-3 w-full'>
-                  <div class='flex-1 min-w-0 flex flex-col gap-1'>
-                    <span class='font-semibold line-clamp-2 wrap-anywhere'>{mainCode ? `${mainCode} · ` : ''}{title}</span>
-                    {subtitle && <span class='text-xs text-base-content/60 line-clamp-2 wrap-anywhere'>{subtitle}</span>}
-                  </div>
-                  <Icon class='size-5 shrink-0 text-primary'><IconPlus /></Icon>
-                </div>
-                <div class='flex items-center justify-between gap-2 w-full'>
-                  <span class={`text-sm ${stock <= 0 ? 'text-error' : 'text-base-content/60'} badge badge-soft`}>{stock} un</span>
-                  {/* <span class='badge badge-soft'>{stock}</span> */}
-                  <strong class='font-semibold'>{formatCurrency(salePrice, saleCurrency)}</strong>
-                </div>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      <footer class='shrink-0 border-t border-base-content/20 bg-base-100'>
-        <Pagination
-          page={pagination.page}
-          pageCount={pagination.pageCount}
-          pageSize={pagination.pageSize}
-          start={pagination.start}
-          end={pagination.end}
-          total={pagination.total}
-          onPageChange={pagination.changePage}
-          onPageSizeChange={pagination.changePageSize}
-          disabled={searching}
-        />
-      </footer>
+      <MobileProductResults products={results} query={query} searching={searching} onAddProduct={product => handleAddProduct(product.id)} />
     </section>
   )
 }

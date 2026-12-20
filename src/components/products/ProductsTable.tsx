@@ -1,3 +1,8 @@
+import { useLayoutEffect, useState } from 'preact/hooks'
+import { MobileProductResults } from '../responsive/MobileProductResults'
+import { useMobileStore } from '@/stores/mobileStore'
+import { Icon } from '../ui/Icon'
+import { IconPlus } from '../ui/Icons'
 import type { TableColumn } from '@/types/ui/tableTypes'
 import type { ProductWithCodes } from '@/types/products/productTypes'
 import { formatCurrency } from '@/utils/currencies'
@@ -74,6 +79,8 @@ const columns: TableColumn<ProductWithCodes>[] = [
 
 // Interfaz temporal hasta implementar una store en vez de pasar por parámetros
 interface Props {
+  onAdd?: (code: string) => void
+  disabled?: boolean
   products: ProductWithCodes[]
   query: string
   results: ProductWithCodes[] | null
@@ -81,11 +88,39 @@ interface Props {
   searching: boolean
 }
 
-export function ProductsTable ({ products, results, query, loading, searching }: Props) {
+function codeOf ({ codes }: ProductWithCodes) {
+  return codes.find(entry => entry?.isMain)?.code || codes.find(entry => entry?.code)?.code
+}
+
+export function ProductsTable ({ products, results, query, loading, searching, onAdd, disabled }: Props) {
+  const mobile = useMobileStore(state => state.isMobile)
+  // El HTML inicial incluye la tabla incluso si la isla de detección ya se hidrató.
+  const [hydrated, setHydrated] = useState(false)
+  useLayoutEffect(() => { setHydrated(true) }, [])
+
+  function add (product: ProductWithCodes) {
+    const code = codeOf(product)
+    if (code && !disabled) onAdd?.(code)
+  }
+
+  if (hydrated && mobile) return <MobileProductResults
+    products={results ?? products} query={query} loading={loading} searching={searching}
+    onAddProduct={onAdd ? add : undefined} disabled={disabled} requireCode
+  />
+
+  const action: TableColumn<ProductWithCodes> = {
+    key: 'add', header: '', width: '48px', class: 'px-2!', align: 'center',
+    render: product => <button type='button' class='btn btn-square btn-sm btn-ghost text-primary'
+      aria-label={'Agregar ' + product.title} title={codeOf(product) ? 'Agregar a la venta' : 'Sin código'}
+      disabled={disabled || !codeOf(product)} onClick={() => add(product)}>
+      <Icon class='size-5'><IconPlus /></Icon>
+    </button>
+  }
+
   return (
     <PaginatedTable
       id='products-table'
-      columns={columns}
+      columns={onAdd ? [action, ...columns] : columns}
       data={results ?? products}
       loading={loading}
       searching={searching}

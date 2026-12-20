@@ -103,3 +103,15 @@ test('Comandos ajenos a la venta, fórmulas inválidas y descuentos fuera de ran
   expect(() => query('descuento = 125')()).toThrow()
   expect(() => query('cantidad = 0')()).toThrow()
 })
+
+test('Deshacer solo revierte la última lectura válida y no pisa ediciones locales', () => {
+  handle({ event: 'product:scan', data: { ...version, code: '0123' } })
+  const undo = (revision: number) => handle({ event: 'product:undo', data: { draftId, revision } })
+  undo(1)
+  expect(useNewSaleStore.getState().listedItems[0].quantity).toBe(1)
+  expect(() => undo(2)).toThrow()
+  handle({ event: 'product:scan', data: { draftId, revision: 2, code: '0123' } })
+  useNewSaleStore.getState().updateListedItem(id, { quantity: 9 })
+  expect(() => undo(4)).toThrow()
+  expect(useNewSaleStore.getState().listedItems[0].quantity).toBe(9)
+})

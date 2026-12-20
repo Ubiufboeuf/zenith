@@ -1,9 +1,13 @@
+import { destinations, type LinkDestination } from '@/types/linkTypes'
 import { io, type Socket } from 'socket.io-client'
 import { API_URL } from '@/constants/envConstants'
 import { Emitter } from './emitter'
 import type { LinkActions, LinkRequest, LinkedSale, LinkDevice, LinkEvents, LinkInvitation, LinkSession, LinkStatus } from '@/types/linkTypes'
 
+export const ticketKey = 'zenith:link:resume'
+
 interface LinkState {
+  key?: string
   device: LinkDevice
   session: LinkSession
 }
@@ -82,8 +86,8 @@ export class ZenithLink<Events extends LinkEvents = LinkEvents> {
   async request<K extends keyof LinkActions> (event: K, data: LinkActions[K]['data']): Promise<LinkActions[K]['result']> {
     const host = this.getHost()
     if (!this.isGuest() || !host || !this.#socket?.connected) throw new Error('Sin anfitrión vinculado.')
-    const response = await this.#socket.timeout(6500).emitWithAck('link:action', host.id, { event, data })
-      .catch(() => { throw new Error('Sin confirmación. Revisá la venta antes de repetir la acción.') })
+    const response = await this.#socket.timeout(33000).emitWithAck('link:action', host.id, { event, data })
+      .catch(() => { throw new Error('Sin confirmación. Revisá el resultado antes de repetir la acción.') })
     if (response.error) throw new Error(response.error)
     if (this.getHost()?.id !== host.id) throw new Error('La vinculación cambió.')
     return response.value
@@ -101,6 +105,55 @@ export class ZenithLink<Events extends LinkEvents = LinkEvents> {
     if (this.isHost() && guest && this.#socket?.connected) this.#socket.emit('sale:update', guest.id, sale)
   }
 
+  #receive?: (file: File, reply: (ok: boolean) => void) => void
+
+  #editor?: string
+
+  bindProduct (editor: string, add: (code: string) => string) {
+    this.#editor = editor
+    const stop = this.handleActions(request => {
+      if (request.event !== 'product:code' || request.data.editor !== editor) throw new Error('Formulario incorrecto.')
+      return add(request.data.code)
+    })
+    this.#syncContext()
+    return () => {
+      stop()
+      if (this.#editor === editor) this.#editor = undefined
+      this.#syncContext()
+    }
+  }
+
+  #syncContext () {
+    const path = location.pathname.replace(/\/$/, '')
+    const context = this.#editor ? 'product' : this.#receive ? 'camera'
+      : path === '/sales/new' ? 'sale' : path === '/sales' ? 'sales'
+        : path === '/products' ? 'products' : path === '/link' ? 'hub' : 'other'
+
+    if (this.isHost() && this.#socket?.connected) this.#socket.emit('link:context', context, this.#editor)
+  }
+
+  receivePhotos (receive: (file: File, reply: (ok: boolean) => void) => void) {
+    this.#receive = receive
+    this.#syncContext()
+    return () => {
+      if (this.#receive !== receive) return
+      this.#receive = undefined
+      this.#syncContext()
+    }
+  }
+
+  async sendPhoto (bytes: ArrayBuffer) {
+    const host = this.getHost()
+    if (!this.isGuest() || !host?.connected || !this.#socket?.connected || (host.context !== 'camera' && host.context !== 'product')) return false
+    return await this.#socket.timeout(33000).emitWithAck('link:photo', host.id, bytes).catch(() => false) === true
+  }
+
+  async navigate (destination: LinkDestination) {
+    const host = this.getHost()
+    if (!this.isGuest() || !host?.connected || !this.#socket?.connected) return false
+    return await this.#socket.timeout(32000).emitWithAck('link:navigate', { hostId: host.id, destination }).catch(() => false) === true
+  }
+
   async ping () {
     await this.#request('link:ping', this.#session?.id)
   }
@@ -113,6 +166,7 @@ export class ZenithLink<Events extends LinkEvents = LinkEvents> {
     if (this.#socket?.active) return
     if (!this.#socket) {
       this.#socket = io(API_URL, {
+        auth: { persist: true },
         autoConnect: false,
         transports: ['websocket']
       })
@@ -138,25 +192,67 @@ export class ZenithLink<Events extends LinkEvents = LinkEvents> {
 
   #registerListeners (socket: Socket) {
     const update = () => this.#setStatus(socket.active ? 'reconnecting' : 'disconnected')
-    socket.on('connect', () => this.#setStatus('connected'))
+    socket.on('connect', async () => {
+      const key = sessionStorage.getItem(ticketKey)
+      if (key) {
+        for (let attempt = 0; attempt < 6 && socket.connected; attempt++) {
+          if (await socket.timeout(2000).emitWithAck('link:resume', key).catch(() => false)) return
+          await new Promise(resolve => setTimeout(resolve, 250))
+        }
+        if (!socket.connected || this.#session) return
+        sessionStorage.removeItem(ticketKey)
+      }
+      this.#setStatus('connected')
+    })
+    socket.on('link:photo', (id: string, bytes: ArrayBuffer, reply: (ok: boolean) => void) => {
+      if (!this.#receive || !this.isHost() || this.getDevices()[0]?.id !== id) return reply(false)
+      this.#receive(new File([bytes], 'link-' + Date.now() + '.jpg', { type: 'image/jpeg' }), reply)
+    })
+    socket.on('link:navigate', (id: string, destination: LinkDestination, reply: (ok: boolean) => void) => {
+      if (!this.isHost() || this.getDevices()[0]?.id !== id || !Object.hasOwn(destinations, destination)) return reply(false)
+      const kind = destination === 'sale' ? 'sale' : 'navigate'
+      const detail = destination === 'sale' ? 'abrir la venta' : 'abrir «' + destinations[destination].label + '»'
+      this.#emitter.emit('navigation:request', { kind, destination, detail, reply })
+    })
     socket.on('disconnect', () => {
       update()
       this.#setSession(null)
     })
     socket.on('connect_error', update)
-    socket.on('link:state', (state: LinkState | null) => this.#setSession(state))
+    socket.on('link:state', (state: LinkState | null) => {
+      if (state?.key) sessionStorage.setItem(ticketKey, state.key)
+      else sessionStorage.removeItem(ticketKey)
+      this.#setSession(state)
+    })
     socket.on('sale:update', (hostId: string, sale: LinkedSale | null) => {
       if (this.isGuest() && this.getHost()?.id === hostId) this.#emitter.emit('sale:update', sale)
     })
     socket.on('link:action', (guestId: string, request: LinkRequest, reply: (response: unknown) => void) => {
       if (!this.isHost() || this.getDevices()[0]?.id !== guestId || !this.#handler) {
-        return reply({ error: 'El anfitrión todavía no compartió una venta.' })
+        return reply({ error: 'La acción no está disponible en el anfitrión.' })
       }
-      try {
-        reply({ value: this.#handler(request) })
-      } catch (error) {
-        reply({ error: error instanceof Error ? error.message : 'No se pudo realizar la acción.' })
+      const handler = this.#handler
+      const execute = (ok: boolean) => {
+        if (!ok || handler !== this.#handler || this.getDevices()[0]?.id !== guestId) return reply({ error: 'Acción no autorizada.' })
+        try {
+          reply({ value: handler(request) })
+        } catch (error) {
+          reply({ error: error instanceof Error ? error.message : 'No se pudo realizar la acción.' })
+        }
       }
+      if (request.event === 'sale:read' || request.event === 'thunder:query') return execute(true)
+      if (request.event === 'catalog:scan') {
+        this.#emitter.emit('navigation:request', { kind: 'catalog', detail: 'buscar el código ' + request.data.code + ' en Productos', reply: execute })
+        return
+      }
+      if (request.event === 'product:code') {
+        this.#emitter.emit('navigation:request', { kind: 'code', detail: 'añadir el código ' + request.data.code + ' al producto', reply: execute })
+        return
+      }
+      const detail = request.event === 'product:scan' ? 'agregar el código ' + request.data.code
+        : request.event === 'product:undo' ? 'deshacer la última lectura'
+          : 'modificar ' + request.data.ids.length + ' líneas'
+      this.#emitter.emit('navigation:request', { kind: request.event === 'thunder:apply' ? 'edit' : 'scan', detail, reply: execute })
     })
     socket.on('link:ping', (sessionId: string, reply: (ok: boolean) => void) => {
       const peer = this.getDevices()[0]
@@ -168,8 +264,10 @@ export class ZenithLink<Events extends LinkEvents = LinkEvents> {
 
   #setSession (state: LinkState | null) {
     const previous = this.getDevices()[0]
+    const wasHost = this.isHost()
     this.#device = state?.device
     this.#session = state?.session
+    if (!wasHost && this.isHost()) this.#syncContext()
     const peer = this.getDevices()[0]
     if (this.isConnected()) this.#setStatus(this.isHost() && !peer ? 'waiting' : 'connected')
     this.#emitter.emit('session:change', this.#session)

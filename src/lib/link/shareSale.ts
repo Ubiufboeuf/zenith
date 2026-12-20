@@ -10,8 +10,9 @@ import type { ZenithLink } from '@/models/link'
 
 const stale = 'La venta cambió. Revisá los artículos y repetí la vista previa.'
 
-export function shareSale (link: Pick<ZenithLink, 'getDevices' | 'publishSale' | 'handleActions'>, draftId: string, guestId: string, notify: (message: string) => void) {
-  let revision = 0
+export function shareSale (link: Pick<ZenithLink, 'getDevices' | 'publishSale' | 'handleActions'>, draftId: string, guestId: string, notify: (message: string) => void, initialRevision = 0) {
+  let revision = initialRevision
+  let undo: ReturnType<typeof useNewSaleStore.getState>['listedItems'] | undefined
   let plan: { id: string, command: ReturnType<typeof planSaleCommand> } | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -27,7 +28,7 @@ export function shareSale (link: Pick<ZenithLink, 'getDevices' | 'publishSale' |
     const currency = state.currency ?? DEFAULT_CURRENCY
     const { total } = calculateSaleSummary(state.listedItems, state.generalDiscount ?? 0, state.generalDiscountType, currency)
     return {
-      draftId, revision, currency, total, paused: state.isCheckoutModalOpen,
+      draftId, revision, currency, total, undo: !!undo, paused: state.isCheckoutModalOpen,
       items: state.listedItems.map(line => ({
         id: line.id, title: line.product.title.slice(0, 512), quantity: line.quantity,
         price: line.unitPriceAtMoment, currency: line.product.saleCurrency,
@@ -38,10 +39,19 @@ export function shareSale (link: Pick<ZenithLink, 'getDevices' | 'publishSale' |
 
   function handle (request: LinkRequest) {
     if (request.event === 'sale:read') return snapshot()
+    if (request.event === 'catalog:scan') throw new Error('Abrí Productos para buscar por código.')
+    if (request.event === 'product:code') throw new Error('No hay un formulario de producto abierto.')
     const state = current()
     if (state.isCheckoutModalOpen || !canAddSaleProduct()) throw new Error('La venta está pausada.')
     if (request.data.draftId !== draftId || request.data.revision !== revision) throw new Error(stale)
     const lines = state.listedItems
+
+    if (request.event === 'product:undo') {
+      if (!undo) throw new Error('Ya no se puede deshacer esa lectura.')
+      state.setListedItems(undo)
+      notify('Última lectura deshecha')
+      return 'Última lectura deshecha'
+    }
 
     if (request.event === 'product:scan') {
       const code = request.data.code.trim()
@@ -54,7 +64,8 @@ export function shareSale (link: Pick<ZenithLink, 'getDevices' | 'publishSale' |
       if (existing && !existing.enabled) throw new Error('Ese artículo está deshabilitado en la venta.')
       if (!existing && lines.length >= 300) throw new Error('Link admite hasta 300 artículos.')
       if (!addSaleProduct(product.id)) throw new Error('No se pudo agregar el artículo.')
-      const message = '+1 · ' + product.title.slice(0, 120)
+      undo = lines
+      const message = product.title.slice(0, 120) + ' · ' + ((existing?.quantity ?? 0) + 1) + ' en la venta'
       notify(message)
       return message
     }
@@ -79,7 +90,7 @@ export function shareSale (link: Pick<ZenithLink, 'getDevices' | 'publishSale' |
         lines.filter(line => line.enabled && selected.has(line.id)).length !== selected.size) {
       throw new Error('La selección contiene artículos inválidos o deshabilitados.')
     }
-    // El teléfono solo devuelve identificadores. Los importes salen del plan local.
+    // El huésped solo devuelve identificadores. Los importes salen del plan local.
     const next = plan.command.apply(selected)
     const changed = next.filter((line, i) => line !== lines[i])
     if (!changed.length) throw new Error('La selección no tiene cambios.')
@@ -108,6 +119,7 @@ export function shareSale (link: Pick<ZenithLink, 'getDevices' | 'publishSale' |
     if (state.draftId === previous.draftId && state.listedItems === previous.listedItems &&
         state.currency === previous.currency && state.generalDiscount === previous.generalDiscount &&
         state.generalDiscountType === previous.generalDiscountType && state.isCheckoutModalOpen === previous.isCheckoutModalOpen) return
+    undo = undefined
     revision++
     plan = undefined
     clearTimeout(timer)

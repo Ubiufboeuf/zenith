@@ -1,4 +1,5 @@
 ---
+import { LinkPresence } from '@/components/link/LinkPresence'
 import '../styles/global.css'
 import Sidebar from '@/components/ui/sidebar/Sidebar.astro'
 import Header from '@/components/ui/header/Header.astro'
@@ -103,6 +104,7 @@ const imageURL = "https://zenith-delta-dusky.vercel.app/preview.webp";
 	</head>
   <body class='flex flex-col overflow-y-auto'>
     <CheckIsMobile client:load />
+    <LinkPresence client:load />
 
     <Header />
     <div class={`relative flex flex-1 min-w-0 ${containerClass || 'min-h-0'}`}>

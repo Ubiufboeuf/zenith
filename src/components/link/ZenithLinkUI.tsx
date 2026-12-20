@@ -1,14 +1,14 @@
-import { lazy, Suspense } from 'preact/compat'
+import { openSale, Permissions } from './LinkPresence'
 import { RemoteSale } from './RemoteSale'
 import { useEffect, useState } from 'preact/hooks'
 import { Tabs } from '../ui/Tabs'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
-import { IconConnection, IconScan } from '../ui/Icons'
+import { IconScan } from '../ui/Icons'
 import { HostPanel, statusText, errorMessage } from './HostPanel'
 import { BarcodeScanner } from '../ui/BarcodeScanner'
 import { link } from '@/models/link'
-import type { LinkDevice, LinkRole } from '@/types/linkTypes'
+import type { LinkDevice, LinkRole, LinkStatus } from '@/types/linkTypes'
 
 function readToken (text: string) {
   try {
@@ -50,7 +50,7 @@ function GuestPanel ({ token }: { token?: string }) {
   return <div class='flex flex-col items-center gap-5 text-center'>
     {token && <Button color='accent' width='block' disabled={busy} onClick={() => join(token)}>Aceptar invitación del QR</Button>}
     <p class='text-sm text-base-content/70'>Ingresá los seis dígitos que aparecen en el dispositivo anfitrión.</p>
-    <label class='otp otp-joined otp-lg cursor-text'>
+    <label class='otp otp-joined sm:otp-lg cursor-text'>
       {Array.from({ length: 6 }, (_, i) => <span key={i} />)}
       <input type='text' aria-label='Código del anfitrión' autoComplete='one-time-code' inputMode='numeric'
         value={code} disabled={busy} maxLength={6} pattern='[0-9]{6}' onInput={event => {
@@ -71,25 +71,14 @@ function GuestPanel ({ token }: { token?: string }) {
   </div>
 }
 
-const Workspace = lazy(async () => ({ default: (await import('../sales/new/NewSaleWorkspace')).NewSaleWorkspace }))
-
 function LinkedPanel ({ peer, onShare }: { peer: LinkDevice, onShare: () => void }) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const [received, setReceived] = useState(0)
-
-  useEffect(() => link.on('link:ping', () => setReceived(n => n + 1)), [])
-
-  async function run (action: 'ping' | 'leave') {
+  async function leave () {
     setBusy(true)
     setMessage('')
     try {
-      if (action === 'leave') await link.leaveSession()
-      else {
-        const start = performance.now()
-        await link.ping()
-        setMessage(`Señal confirmada en ${Math.round(performance.now() - start)} ms`)
-      }
+      await link.leaveSession()
     } catch (error) {
       setMessage(errorMessage(error))
     } finally {
@@ -99,36 +88,23 @@ function LinkedPanel ({ peer, onShare }: { peer: LinkDevice, onShare: () => void
 
   return <>
     {link.isGuest() ? <RemoteSale /> : <div class='flex flex-col gap-3'>
-      <h2 class='font-semibold text-lg'>Dispositivos vinculados</h2>
-      <p class='text-sm'>Podés abrir la venta de esta pestaña y compartirla con {peer.name}. Podrá agregar artículos y cambiar precios, cantidades y descuentos.</p>
-      <Button color='accent' width='block' onClick={onShare}>Abrir venta vinculada</Button>
-    </div>}
-    <details class='w-full'>
-      <summary class='cursor-pointer text-sm font-semibold'>Conexión · {peer.name}</summary>
-      <div class='flex flex-col gap-4 text-center items-center pt-3'>
-        <Icon class='size-10 text-accent'><IconConnection /></Icon>
-        <div class='w-full divide-y divide-base-content/10'>
-          {link.getAllDevices().map(device => <div class='flex justify-between py-3 text-sm' key={device.id}>
-            <strong>{device.name}{device.id !== peer.id && ' (vos)'}</strong>
-            <span class='text-base-content/70'>{device.role === 'host' ? 'Anfitrión' : 'Huésped'}</span>
-          </div>)}
-        </div>
-        <Button color='accent' width='block' disabled={busy} onClick={() => run('ping')}>Enviar señal</Button>
-        <div class='text-sm min-h-11' role='status'>
-          <p>Señales recibidas · {received}</p>
-          <p class='text-accent'>{message}</p>
-        </div>
+      <p class='text-sm'>Al compartir la venta, {peer.name} podrá agregar y editar artículos.</p>
+      <Button color='accent' width='block' onClick={onShare}>Compartir venta</Button>
+      <div class='grid gap-2 sm:grid-cols-2'>
+        <a class='btn btn-soft' href='/products/new'>Nuevo producto</a>
+        <a class='btn btn-soft' href='/products'>Productos</a>
       </div>
-    </details>
-    <Button fill='ghost' disabled={busy} onClick={() => run('leave')}>Desvincular</Button>
+      <Permissions guest={peer.id} />
+    </div>}
+    {message && <p role='alert' class='text-error text-sm'>{message}</p>}
+    <Button fill='ghost' disabled={busy} onClick={leave}>Desvincular</Button>
   </>
 }
 
 export function ZenithLinkUI () {
-  const [sharing, setSharing] = useState(false)
   const [selected, setSelected] = useState<LinkRole>('host')
   const [token, setToken] = useState<string>()
-  const [status, setStatus] = useState(link.getStatus())
+  const [status, setStatus] = useState<LinkStatus>('disconnected')
   const [peer, setPeer] = useState<LinkDevice>()
   const [changing, setChanging] = useState(false)
 
@@ -143,8 +119,14 @@ export function ZenithLinkUI () {
     const unsubscribe = link.on('session:change', () => {
       const other = link.getDevices()[0]
       setPeer(other)
-      if (other) setToken(undefined)
+      if (other) {
+        setToken(undefined)
+        setSelected(link.isGuest() ? 'guest' : 'host')
+      }
     })
+    if (link.isGuest()) setSelected('guest')
+    setPeer(link.getDevices()[0])
+    setStatus(link.getStatus())
     link.connect()
     return () => {
       off()
@@ -167,10 +149,8 @@ export function ZenithLinkUI () {
     }
   }
 
-  if (sharing) return <Suspense fallback={<p class='p-4'>Abriendo venta…</p>}><Workspace /></Suspense>
-
   const online = status === 'connected' || status === 'waiting'
-  return <section class='mx-auto w-full max-w-lg flex flex-col gap-4 p-4 min-w-0 h-fit'>
+  return <section class='mx-auto w-full max-w-lg flex flex-col gap-3 p-2 sm:p-4 min-w-0 h-fit has-[.link-hub]:max-w-3xl has-[.link-assistant]:max-w-6xl has-[.link-products]:max-w-none has-[.link-products]:h-full'>
     {!peer && <fieldset disabled={changing || !online} class='min-w-0'>
       <Tabs key={selected} id='link' class='tabs-lift w-full *:flex-1 *:font-bold *:uppercase *:tracking-widest'
         setter={switchRole}
@@ -180,16 +160,13 @@ export function ZenithLinkUI () {
         ]}
       />
     </fieldset>}
-    <div class='bg-base-100 border border-base-content/15 rounded-xl p-5 flex flex-col gap-5'>
+    <div class='bg-base-100 border border-base-content/15 rounded-xl p-3 sm:p-5 flex flex-col gap-4 has-[.link-products]:bg-transparent has-[.link-products]:border-0 has-[.link-products]:p-0 has-[.link-products]:gap-3 has-[.link-products]:flex-1 min-h-0'>
       <p role='status' class='flex gap-2 justify-center items-center text-sm font-semibold'>
-        <span class={`size-2 rounded-full ${online ? 'bg-success' : 'bg-warning'}`} />
-        {statusText[status]}
+        <span class={`size-2 rounded-full ${online && peer?.connected !== false ? 'bg-success' : 'bg-warning'}`} />
+        {peer ? (peer.connected ? 'Link · ' + peer.name : 'Reconectando con ' + peer.name) : statusText[status]}
       </p>
       {online && !changing && (peer
-        ? <LinkedPanel key={peer.id} peer={peer} onShare={() => {
-          document.documentElement.dataset.sidebar = 'false'
-          setSharing(true)
-        }} />
+        ? <LinkedPanel key={peer.id} peer={peer} onShare={() => openSale(peer.id)} />
         : selected === 'host' ? <HostPanel /> : <GuestPanel token={token} />)}
       {status === 'disconnected' && <Button onClick={() => link.connect()}>Reconectar</Button>}
     </div>

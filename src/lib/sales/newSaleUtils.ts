@@ -5,7 +5,7 @@ import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
 import type { Currency, DiscountType } from '@/types/currencyTypes'
 import { toMinorUnits } from '@/utils/currencies'
 
-export function calculateLineTotal (item: ListedItem, applyDiscount?: boolean): number {
+export function calculateLineTotal (item: Pick<ListedItem, 'unitPriceAtMoment' | 'discount' | 'quantity'>, applyDiscount?: boolean): number {
   const { unitPriceAtMoment, discount, quantity } = item
 
   const rawTotal = unitPriceAtMoment * quantity

@@ -1,3 +1,4 @@
+import { link } from '@/models/link'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { v4 as uuid } from 'uuid'
 import type { DraftImage } from '@/lib/products/productDraft'
@@ -31,6 +32,32 @@ export function ProductImagesEditor ({ images, error: validationError, onChange 
   const selected = images.find((image) => image.id === selectedId) ?? images[0]
   const index = selected ? images.indexOf(selected) : -1
 
+  const prompt = useRef<HTMLDialogElement>(null)
+  const [incoming, setIncoming] = useState<File>()
+  useEffect(() => {
+    if (incoming) prompt.current?.showModal()
+    else prompt.current?.close()
+  }, [incoming])
+
+  const pending = useRef<((ok: boolean) => void) | undefined>(undefined)
+  useEffect(() => {
+    const stop = link.receivePhotos((file, reply) => {
+      if (pending.current || !inputRef.current || inputRef.current.matches(':disabled')) return reply(false)
+      const timer = setTimeout(() => pending.current?.(false), 25000)
+      pending.current = accepted => {
+        clearTimeout(timer)
+        pending.current = undefined
+        setIncoming(undefined)
+        reply(accepted)
+      }
+      setIncoming(file)
+    })
+    const off = link.on('session:change', () => {
+      if (!link.getDevices()[0]?.connected) pending.current?.(false)
+    })
+    return () => { pending.current?.(false); stop(); off() }
+  }, [])
+
   function addImages (files: FileList | File[]) {
     const incoming = Array.from(files)
 
@@ -56,6 +83,7 @@ export function ProductImagesEditor ({ images, error: validationError, onChange 
     if (!selected) setSelectedId(added[0].id)
 
     onChange([...images, ...added])
+    return true
   }
 
   function moveImage (destination: number) {
@@ -78,6 +106,16 @@ export function ProductImagesEditor ({ images, error: validationError, onChange 
   return (
     <div class='flex flex-col gap-3'>
       <div class='flex items-center justify-between'><h2 class='font-semibold'>Imágenes del producto</h2><span class='badge badge-sm badge-soft'>{images.length}</span></div>
+      <dialog ref={prompt} aria-label='Foto recibida por Link' class='modal'
+        onCancel={() => pending.current?.(false)}>
+        {incoming && <div class='modal-box max-w-sm flex flex-col gap-3'>
+          <ImagePreview image={{ file: incoming, id: 'link' }} class='max-h-[50dvh] object-contain' />
+          <div class='flex gap-2 justify-end'>
+            <button type='button' class='btn btn-ghost' onClick={() => pending.current?.(false)}>Rechazar</button>
+            <button type='button' class='btn btn-accent' onClick={() => pending.current?.(!!addImages([incoming]))}>Usar foto</button>
+          </div>
+        </div>}
+      </dialog>
       <input ref={inputRef} type='file' multiple accept='image/jpeg,image/png,image/webp' class='hidden' onChange={(event) => {
         if (event.currentTarget.files) addImages(event.currentTarget.files)
         event.currentTarget.value = ''
