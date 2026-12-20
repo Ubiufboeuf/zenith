@@ -228,7 +228,7 @@ export function GlobalSearch () {
     <dialog
       ref={dialogRef}
       aria-label='Thunder, búsqueda global'
-      class='m-auto mt-[min(12vh,100px)] w-[calc(100%_-_1rem)] max-w-2xl max-h-[85dvh] overflow-visible bg-transparent p-0 text-base-content backdrop:bg-black/50'
+      class='m-auto mt-[min(12vh,100px)] w-[calc(100%-1rem)] max-w-2xl max-h-[85dvh] overflow-visible bg-transparent p-0 text-base-content backdrop:bg-black/50'
       onClick={(event) => { if (event.target === event.currentTarget) close() }}
       onCancel={(event) => {
         event.preventDefault()
