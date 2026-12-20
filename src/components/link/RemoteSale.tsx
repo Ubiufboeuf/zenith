@@ -1,3 +1,4 @@
+import { CodeDestination, type Destination } from '../products/new/CodeDestination'
 import { SaleMirror } from './SaleMirror'
 import { PhotoSender } from './PhotoSender'
 import { ProductPicker } from './ProductPicker'
@@ -48,14 +49,19 @@ function ProductScanner ({ editor }: { editor?: string }) {
   const [error, setError] = useState('')
   const lock = useRef(false)
 
-  async function scan (code: string) {
+  const [pendingCode, setPendingCode] = useState('')
+  async function scan (code: string, target?: Destination) {
+    if (editor && !target) {
+      if (!pendingCode && !lock.current && !paused) setPendingCode(code)
+      return
+    }
     if (lock.current || paused) return
     lock.current = true
     setBusy(true)
     setError('')
     try {
       setMessage(editor
-        ? await link.request('product:code', { editor, code })
+        ? await link.request('product:code', { editor, code, target: target! })
         : await link.request('catalog:scan', { code }))
       setInput('')
       if (open) beep()
@@ -70,9 +76,14 @@ function ProductScanner ({ editor }: { editor?: string }) {
   const feedback = <span role='status' class={error ? 'text-error wrap-anywhere' : 'text-accent wrap-anywhere'}>
     {busy ? 'Confirmando…' : error || message}
   </span>
+  const choice = pendingCode && <CodeDestination code={pendingCode} cancel={() => setPendingCode('')} choose={target => {
+    setPendingCode('')
+    void scan(pendingCode, target)
+  }} />
   if (!open) return <>
+    {choice}
     <Button color='accent' fill='soft' onClick={() => { setOpen(true); setPaused(false) }}>
-      <Icon class='size-5'><IconScan /></Icon>Modo escáner
+      <Icon class='size-5'><IconScan /></Icon>{editor ? 'Escanear código' : 'Escáner / Lens'}
     </Button>
     <form class='hidden sm:flex gap-2' onSubmit={e => { e.preventDefault(); if (input.trim()) void scan(input.trim()) }}>
       <input class='input flex-1 min-w-0' aria-label='Código de producto' placeholder='Código de producto' value={input}
@@ -82,15 +93,15 @@ function ProductScanner ({ editor }: { editor?: string }) {
     {(busy || error || message) && feedback}
   </>
 
-  return <BarcodeScanner continuous blocked={paused || busy} onScan={scan} onClose={() => { setPaused(false); setOpen(false) }}>
+  return <>{choice}<BarcodeScanner continuous lens={editor ? undefined : { onAdd: code => { setOpen(false); void scan(code) }, label: 'Buscar' }} blocked={paused || busy || !!pendingCode} onScan={scan} onClose={() => { setPaused(false); setOpen(false) }}>
     <div class='flex flex-col gap-3'>
       {busy || error || message ? feedback : <span>{editor ? 'Nuevo producto' : 'Buscar en Productos'}</span>}
       <Button size='sm' onClick={() => setPaused(!paused)}>{paused ? 'Continuar' : 'Pausar'}</Button>
     </div>
-  </BarcodeScanner>
+  </BarcodeScanner></>
 }
 
-export function RemoteSale () {
+export function RemoteSale ({ disconnect }: { disconnect: import('preact').ComponentChildren }) {
   const host = link.getHost()
   const [mode, setMode] = useState<Mode>('hub')
   const [asking, setAsking] = useState(false)
@@ -230,7 +241,7 @@ export function RemoteSale () {
     setMessage('')
   }
 
-  if (scanning && sale && !sale.paused) return <BarcodeScanner continuous blocked={busy || paused}
+  if (scanning && sale && !sale.paused) return <BarcodeScanner continuous lens={{ onAdd: code => { setScanning(false); void run('scan', code) } }} blocked={busy || paused}
     onScan={value => { if (!paused) void run('scan', value) }} onClose={() => setScanning(false)}>
     <div class='flex flex-col gap-3'>
       <div class='flex justify-between items-center'><span>{count} {count === 1 ? 'lectura' : 'lecturas'}</span><strong>{formatCurrency(sale.total, sale.currency)}</strong></div>
@@ -247,7 +258,7 @@ export function RemoteSale () {
 
   if (!sale || mode === 'hub') {
     const routes = [['sale', IconCart], ['product', IconPlus], ['sales', IconList], ['products', IconBoxes]] as const
-    const actions = [['scanner', 'Modo escáner', IconScan], ['products', 'Agregar productos', IconBoxes], ['mirror', 'Modo espejo', IconTable]] as const
+    const actions = [['scanner', 'Escáner / Lens', IconScan], ['products', 'Agregar productos', IconBoxes], ['mirror', 'Modo espejo', IconTable]] as const
     const editor = host?.context === 'product' ? host.editor : undefined
     const catalog = host?.context === 'products'
     const canSendPhoto = editor || host?.context === 'camera'
@@ -272,6 +283,7 @@ export function RemoteSale () {
           {target === host?.context ? <span class='size-2 rounded-full bg-success' /> : <span class='opacity-60'>→</span>}
         </button>)}
       </nav>
+      <div class='col-span-full grid'>{disconnect}</div>
       {asking && <p role='status' class='col-span-full text-sm'>Esperando autorización…</p>}
       {error && <p role='alert' class='col-span-full text-sm text-error'>{error}</p>}
     </div>

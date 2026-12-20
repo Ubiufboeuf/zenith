@@ -1,4 +1,3 @@
-import { LensButton } from '@/components/products/LensButton'
 import { getAmountToDisplayFromDefaultCurrency } from '@/lib/currencies'
 import { useMobileStore } from '@/stores/mobileStore'
 import { useNewSaleStore } from '@/stores/newSaleStore'
@@ -50,6 +49,7 @@ export function MobileListView ({ listedItems, onAddProduct }: Props) {
   if (scanning && newSalePanel === 'products') {
     return (
       <BarcodeScanner
+        lens={{ products, onSelect: onAddProduct, disabled: checkout }}
         onScan={handleScan}
         feedback={scanFeedback}
         onClose={() => setScanning(false)}
@@ -77,12 +77,11 @@ export function MobileListView ({ listedItems, onAddProduct }: Props) {
             Busca por código, nombre, marca...
           </span>
         </button>
-        <LensButton products={products} onSelect={onAddProduct} disabled={checkout || newSalePanel !== 'products'} />
         <Button
           shape='square'
           fill='soft'
           class='shrink-0'
-          title='Escanear código'
+          title='Escáner / Lens'
           onClick={() => {
             setScanFeedback('')
             setScanning(true)

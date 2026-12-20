@@ -1,3 +1,4 @@
+import { RequestTime, requestDuration } from '../../link/RequestTime'
 import { link } from '@/models/link'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { v4 as uuid } from 'uuid'
@@ -33,6 +34,7 @@ export function ProductImagesEditor ({ images, error: validationError, onChange 
   const index = selected ? images.indexOf(selected) : -1
 
   const prompt = useRef<HTMLDialogElement>(null)
+  const deadline = useRef(0)
   const [incoming, setIncoming] = useState<File>()
   useEffect(() => {
     if (incoming) prompt.current?.showModal()
@@ -43,7 +45,8 @@ export function ProductImagesEditor ({ images, error: validationError, onChange 
   useEffect(() => {
     const stop = link.receivePhotos((file, reply) => {
       if (pending.current || !inputRef.current || inputRef.current.matches(':disabled')) return reply(false)
-      const timer = setTimeout(() => pending.current?.(false), 25000)
+      deadline.current = Date.now() + requestDuration
+      const timer = setTimeout(() => pending.current?.(false), requestDuration)
       pending.current = accepted => {
         clearTimeout(timer)
         pending.current = undefined
@@ -109,10 +112,11 @@ export function ProductImagesEditor ({ images, error: validationError, onChange 
       <dialog ref={prompt} aria-label='Foto recibida por Link' class='modal'
         onCancel={() => pending.current?.(false)}>
         {incoming && <div class='modal-box max-w-sm flex flex-col gap-3'>
+          <RequestTime deadline={deadline.current} />
           <ImagePreview image={{ file: incoming, id: 'link' }} class='max-h-[50dvh] object-contain' />
           <div class='flex gap-2 justify-end'>
             <button type='button' class='btn btn-ghost' onClick={() => pending.current?.(false)}>Rechazar</button>
-            <button type='button' class='btn btn-accent' onClick={() => pending.current?.(!!addImages([incoming]))}>Usar foto</button>
+            <button type='button' class='btn btn-accent' onClick={() => pending.current?.(Date.now() < deadline.current && !!addImages([incoming]))}>Usar foto</button>
           </div>
         </div>}
       </dialog>

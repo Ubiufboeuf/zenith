@@ -163,9 +163,9 @@ export function ProductCreation () {
 
   useLayoutEffect(() => {
     if (mode !== 'individual' || locked) return
-    return link.bindProduct(editorId(), value => {
+    return link.bindProduct(editorId(), (value, target) => {
       if (submitting.current || individualRef.current.id !== individual.id) throw new Error('El producto cambió.')
-      const changes = scanProductCode(individualRef.current, value)
+      const changes = scanProductCode(individualRef.current, value, target)
       updateIndividual(changes)
       return (changes.mainCode ? 'Principal · ' : 'Secundario · ') + value
     })

@@ -4,7 +4,8 @@ type Rank = ReturnType<typeof makeRanker>
 export type Hit = ReturnType<Rank>[number]
 
 // Process at most one frame at a time. Require a repeat before offering an action.
-export function observe (engine: Lens, video: HTMLVideoElement, rank: Rank, refs: Reference[], publish: (hit?: Hit) => void) {
+export function observe (engine: Lens, video: HTMLVideoElement, rank: Rank, refs: Reference[], publish: (hit?: Hit) => void, report: (message: string) => void) {
+  const controller = new AbortController()
   let stopped = false
   let timer: ReturnType<typeof setTimeout>
   let previous = ''
@@ -15,15 +16,10 @@ export function observe (engine: Lens, video: HTMLVideoElement, rank: Rank, refs
     try {
       if (!video.videoWidth || video.readyState < 2 || document.hidden) return
       const canvas = frame(video)
-      let vector: Float32Array | undefined
-      if (refs.length) vector = await engine.embed(await encode(canvas))
+      const data = await engine.search(await encode(canvas), controller.signal)
       if (stopped) return
-      let results = vector ? rank('', vector, refs) : []
-      if (!results.length || results[0].similarity < .59 || results[0].score - (results[1]?.score ?? 0) < .08) {
-        const text = await engine.read(canvas)
-        if (stopped) return
-        results = rank(text, vector, refs)
-      }
+      report(data.failed ? 'Algunas fotos del catálogo no están disponibles.' : '')
+      const results = rank(data.text, data.vector, refs, data.matches)
       const [top, second] = results
       if (top && top.score >= .42 && top.score - (second?.score ?? 0) >= .06) {
         if (top.product.id === previous) {
@@ -35,9 +31,13 @@ export function observe (engine: Lens, video: HTMLVideoElement, rank: Rank, refs
         previous = top.product.id
       } else previous = ''
     } catch {
+      if (stopped) return
+      report('No se pudo consultar Aegis. Reintentando…')
+      publish()
+      visible = ''
       previous = ''
     } finally {
-      if (!stopped) timer = setTimeout(inspect, 450)
+      if (!stopped) timer = setTimeout(inspect, 1250)
     }
     if (!stopped && visible && ++misses >= 2) {
       visible = ''
@@ -46,5 +46,5 @@ export function observe (engine: Lens, video: HTMLVideoElement, rank: Rank, refs
   }
 
   void inspect()
-  return () => { stopped = true; clearTimeout(timer) }
+  return () => { stopped = true; controller.abort(); clearTimeout(timer) }
 }

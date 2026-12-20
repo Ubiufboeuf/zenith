@@ -1,4 +1,3 @@
-import { LensButton } from './LensButton'
 import { ProductsTable } from './ProductsTable'
 import { structureProductByApiProduct } from '@/lib/api'
 import { BarcodeScanner } from '../ui/BarcodeScanner'
@@ -6,8 +5,7 @@ import { link } from '@/models/link'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { useFilteredList } from '@/hooks/useFilteredList'
 import { SearchSection } from '../ui/search/toolbar/SearchSection'
-import { createProductSearch } from '@/lib/search/lake/products'
-import { useLakeSearch } from '@/hooks/useLakeSearch'
+import { useCatalogSearch } from '@/hooks/useCatalogSearch'
 import { MODALS } from '@/stores/modalStore'
 import { FilterProductsModal } from './FilterProductsModal'
 import { NewProduct } from './NewProduct'
@@ -24,16 +22,7 @@ export function ProductsView ({ onAdd, disabled }: Props = {}) {
 
   const { items: products, unfilteredItems, loading, error, load } = useFilteredList('products', structureProductByApiProduct)
 
-  const sortedProducts = useMemo(() => {
-    return [...products].sort((a, b) => {
-      const codeA = a.codes.find((code) => code?.isMain)?.code ?? ''
-      const codeB = b.codes.find((code) => code?.isMain)?.code ?? ''
-
-      return codeA.localeCompare(codeB)
-    })
-  }, [products])
-
-  const { results, searching } = useLakeSearch(sortedProducts, exact ? '' : searchQuery, createProductSearch)
+  const { sortedProducts, results, searching } = useCatalogSearch(products, exact ? '' : searchQuery)
   const findCode = (code: string) => sortedProducts.filter(product => product.codes.some(entry => entry?.code === code))
 
   function searchCode (code: string) {
@@ -86,11 +75,10 @@ export function ProductsView ({ onAdd, disabled }: Props = {}) {
             filterModal={MODALS.FILTER_PRODUCTS}
           />
         </div>
-        <LensButton products={unfilteredItems} onAdd={onAdd} disabled={loading || !!error || disabled || scanning} />
         {!onAdd && <NewProduct />}
       </div>
 
-      {scanning && <BarcodeScanner onScan={searchCode} onClose={() => setScanning(false)} />}
+      {scanning && <BarcodeScanner lens={{ products, onAdd, disabled }} onScan={searchCode} onClose={() => setScanning(false)} />}
       { error && <span class='text-sm text-error'>{error}</span> }
 
       <ProductsTable

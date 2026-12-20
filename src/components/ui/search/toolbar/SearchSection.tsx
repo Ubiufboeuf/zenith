@@ -27,7 +27,7 @@ export function SearchSection ({ id, value, onScan, class: className = '', place
         />
         <Keybinds keys='escape' onBind={() => inputRef.current?.blur()} hidden />
       </div>
-      {onScan && <button type='button' class='btn btn-square btn-ghost' title='Buscar por código' onClick={onScan}>
+      {onScan && <button type='button' class='btn btn-square btn-ghost' title='Escáner / Lens' onClick={onScan}>
         <Icon class='size-5'><IconScan /></Icon>
       </button>}
       { filterModal && <Filters modal={filterModal} /> }

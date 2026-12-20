@@ -1,44 +1,13 @@
+import { API_URL } from '@/constants/envConstants'
 import type { ProductWithCodes } from '@/types/products/productTypes'
 
 export type Item = ProductWithCodes
-
-type Reader = {
-  recognize: (image: HTMLCanvasElement) => Promise<{ data: { text: string } }>
-  setParameters: (params: Record<string, string>) => Promise<unknown>
-  terminate: () => Promise<unknown>
-}
-type OCR = { createWorker: (lang: string, mode: number, config: Record<string, unknown>) => Promise<Reader> }
-let library: Promise<OCR> | undefined
-
-async function loadReader () {
-  const root = location.origin + '/zenith-lens/runtime'
-  if (!library) {
-    library = new Promise<OCR>((resolve, reject) => {
-      const tag = document.createElement('script')
-      tag.src = root + '/tesseract.min.js'
-      tag.onload = () => {
-        const tesseract = (window as Window & { Tesseract?: OCR }).Tesseract
-        if (tesseract) resolve(tesseract)
-        else { library = undefined; reject(new Error('OCR no disponible')) }
-      }
-      tag.onerror = () => { library = undefined; reject(new Error('OCR no disponible')) }
-      document.head.append(tag)
-    })
-  }
-  const worker = await (await library).createWorker('eng', 1, {
-    workerPath: root + '/worker.min.js',
-    corePath: root + '/tesseract-core-simd-lstm.wasm.js',
-    workerBlobURL: false, langPath: root, cacheMethod: 'none'
-  })
-  await worker.setParameters({ tessedit_pageseg_mode: '11' })
-  return worker
-}
 
 export function frame (source: ImageBitmap | HTMLVideoElement, zoom = 1) {
   const video = source instanceof HTMLVideoElement
   const width = video ? source.videoWidth : source.width
   const height = video ? source.videoHeight : source.height
-  const scale = Math.min(2, 1440 / Math.max(width, height))
+  const scale = Math.min(1, 960 / Math.max(width, height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(width * scale)
   canvas.height = Math.round(height * scale)
@@ -53,55 +22,28 @@ export function frame (source: ImageBitmap | HTMLVideoElement, zoom = 1) {
 }
 
 export function encode (canvas: HTMLCanvasElement) {
-  return new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Foto inválida')), 'image/jpeg', .92))
+  return new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Foto inválida')), 'image/jpeg', .84))
 }
 
+export type Match = { id: string, imageId: string, similarity: number }
+
 export class Lens {
-  private worker?: Worker
-  private reader?: Promise<Reader>
-  private id = 0
-  private pending = new Map<number, { resolve: (v: Float32Array) => void, reject: (e: Error) => void }>()
   readonly abort = new AbortController()
 
-  async read (canvas: HTMLCanvasElement) {
-    this.abort.signal.throwIfAborted()
-    this.reader ??= loadReader()
-    const reader = await this.reader
-    this.abort.signal.throwIfAborted()
-    return (await reader.recognize(canvas)).data.text.trim().slice(0, 600)
-  }
-
-  embed (blob: Blob) {
-    this.abort.signal.throwIfAborted()
-    if (!this.worker) {
-      this.worker = new Worker('/zenith-lens/vision.js')
-      this.worker.onmessage = ({ data }) => {
-        const task = this.pending.get(data.id)
-        this.pending.delete(data.id)
-        if (data.error) task?.reject(new Error(data.error))
-        else task?.resolve(data.vector)
-      }
-      this.worker.onerror = () => this.endWorker()
-    }
-    return new Promise<Float32Array>((resolve, reject) => {
-      const id = ++this.id
-      this.pending.set(id, { resolve, reject })
-      this.worker!.postMessage({ id, blob })
+  async search (blob: Blob, signal?: AbortSignal) {
+    const response = await fetch(API_URL + '/lens/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'image/jpeg' },
+      body: blob,
+      signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(65000), ...(signal ? [signal] : [])])
     })
+    if (!response.ok) throw new Error(response.status === 429 ? 'Lens está ocupado. Intentá nuevamente.' : 'Lens no está disponible en Aegis.')
+    const data: { text: string, vector: number[], matches: Match[], failed: number } = await response.json()
+    if (data.vector.length !== 384) throw new Error('Respuesta de Lens inválida.')
+    return { ...data, vector: Float32Array.from(data.vector) }
   }
 
-  private endWorker () {
-    this.worker?.terminate()
-    this.worker = undefined
-    for (const task of this.pending.values()) task.reject(new Error('Motor visual no disponible'))
-    this.pending.clear()
-  }
-
-  close () {
-    this.abort.abort()
-    this.endWorker()
-    this.reader?.then(worker => worker.terminate()).catch(() => {})
-  }
+  close () { this.abort.abort() }
 }
 
 export type Reference = { id: string, vector: Float32Array, url?: string }
@@ -122,11 +64,15 @@ export function makeRanker (items: Item[]) {
     return { product, terms, title }
   })
   const weight = (key: string) => Math.log(1 + items.length / (frequencies.get(key) ?? 1))
-  return (text: string, vector: Float32Array | undefined, refs: Reference[]) => {
+  return (text: string, vector: Float32Array | undefined, refs: Reference[], matches: Match[] = []) => {
     const query = new Set(words(text))
     const keys = [...query].filter(key => frequencies.has(key) && (key.length > 1 || /\d/.test(key)))
     const total = keys.reduce((s, key) => s + weight(key), 0)
     const visual = new Map<string, { similarity: number, url?: string }>()
+    for (const { id, imageId, similarity } of matches) {
+      const url = API_URL + '/products/' + encodeURIComponent(id) + '/images/' + encodeURIComponent(imageId) + '/thumbnail'
+      visual.set(id, { similarity, url })
+    }
     if (vector) for (const ref of refs) {
       const similarity = ref.vector.reduce((s, v, i) => s + v * vector[i], 0)
       if (similarity > (visual.get(ref.id)?.similarity ?? 0)) visual.set(ref.id, { similarity, url: ref.url })

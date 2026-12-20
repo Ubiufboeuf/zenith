@@ -63,7 +63,7 @@ export interface LinkedPreview extends SaleVersion {
 export interface LinkActions {
   'sale:read': { data: null, result: LinkedSale }
   'catalog:scan': { data: { code: string }, result: string }
-  'product:code': { data: { editor: string, code: string }, result: string }
+  'product:code': { data: { editor: string, code: string, target: 'MAIN' | 'BARCODE_INTERNAL' | 'BARCODE_PROVIDER' | 'QR_INTERNAL' }, result: string }
   'product:undo': { data: SaleVersion, result: string }
   'product:scan': { data: SaleVersion & { code: string }, result: string }
   'thunder:query': { data: SaleVersion & { query: string }, result: LinkedPreview }

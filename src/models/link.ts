@@ -109,11 +109,11 @@ export class ZenithLink<Events extends LinkEvents = LinkEvents> {
 
   #editor?: string
 
-  bindProduct (editor: string, add: (code: string) => string) {
+  bindProduct (editor: string, add: (code: string, target: LinkActions['product:code']['data']['target']) => string) {
     this.#editor = editor
     const stop = this.handleActions(request => {
       if (request.event !== 'product:code' || request.data.editor !== editor) throw new Error('Formulario incorrecto.')
-      return add(request.data.code)
+      return add(request.data.code, request.data.target)
     })
     this.#syncContext()
     return () => {
@@ -246,7 +246,7 @@ export class ZenithLink<Events extends LinkEvents = LinkEvents> {
         return
       }
       if (request.event === 'product:code') {
-        this.#emitter.emit('navigation:request', { kind: 'code', detail: 'añadir el código ' + request.data.code + ' al producto', reply: execute })
+        this.#emitter.emit('navigation:request', { kind: 'code', detail: 'añadir el código ' + request.data.code + (request.data.target === 'MAIN' ? ' como principal' : ' como secundario'), reply: execute })
         return
       }
       const detail = request.event === 'product:scan' ? 'agregar el código ' + request.data.code

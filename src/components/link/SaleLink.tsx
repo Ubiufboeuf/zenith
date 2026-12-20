@@ -74,7 +74,7 @@ export function SaleLink ({ draftId }: { draftId: string }) {
     dialog.current?.showModal()
   }
 
-  const label = guest ? 'Link · ' + (shared ? guest.name : 'Compartir') : 'Link'
+  const label = guest ? (shared ? 'Venta compartida' : 'Compartir venta') : 'Vincular venta'
   return <>
     <div class='mobile:col-span-2 desktop:ml-auto flex items-center gap-3 min-w-0'>
       {notice && <span role='status' class='text-sm text-accent truncate mobile:sr-only'>{notice}</span>}
@@ -99,7 +99,6 @@ export function SaleLink ({ draftId }: { draftId: string }) {
             setShared(!shared)
             dialog.current?.close()
           }}>{shared ? 'Dejar de compartir' : 'Compartir esta venta'}</Button>
-          <Button color='error' fill='soft' onClick={() => link.leaveSession().catch(() => setNotice('No se pudo confirmar la desvinculación.'))}>Desvincular</Button>
         </> : inviting && <>
           <p class='text-sm'>Quien se vincule podrá ver y editar los artículos de esta venta. El cobro queda en este equipo.</p>
           {status === 'connected' || status === 'waiting' ? <HostPanel /> : <p role='status'>{statusText[status]}</p>}

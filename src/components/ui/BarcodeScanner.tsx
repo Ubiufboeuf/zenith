@@ -1,3 +1,6 @@
+import { createPortal, lazy, Suspense } from 'preact/compat'
+import type { LensOptions } from '../products/ProductLens'
+const ProductLens = lazy(async () => ({ default: (await import('../products/ProductLens')).ProductLens }))
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { cameraPoint, focusCamera } from '@/lib/cameraFocus'
@@ -12,12 +15,46 @@ interface Props {
   feedback?: string
   continuous?: boolean
   blocked?: boolean
+  lens?: LensOptions
   children?: ComponentChildren
 }
 
 type ScannerStatus = 'loading' | 'scanning' | 'detected' | 'error'
 
-export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked, children }: Props) {
+export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked, lens, children }: Props) {
+  const [visual, setVisual] = useState(false)
+  const [photo, setPhoto] = useState<Blob | HTMLCanvasElement>()
+  const shell = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    if (!shell.current?.open) shell.current?.showModal()
+    const hide = () => { if (document.hidden && !photo) setAttempt(value => value + 1) }
+    document.addEventListener('visibilitychange', hide)
+    return () => document.removeEventListener('visibilitychange', hide)
+  }, [photo])
+
+  useEffect(() => {
+    if (!visual || photo) return
+    function paste (event: ClipboardEvent) {
+      const file = event.clipboardData?.files[0]
+      if (file?.type.startsWith('image/')) {
+        event.preventDefault()
+        setPhoto(file)
+      }
+    }
+    document.addEventListener('paste', paste)
+    return () => document.removeEventListener('paste', paste)
+  }, [visual, photo])
+
+  function capture () {
+    const video = videoRef.current
+    if (!video?.videoWidth || !video.videoHeight) return
+    const side = Math.min(video.videoWidth, video.videoHeight)
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = Math.min(side, 960)
+    canvas.getContext('2d')!.drawImage(video, (video.videoWidth - side)/2, (video.videoHeight - side)/2, side, side, 0, 0, canvas.width, canvas.height)
+    setPhoto(canvas)
+  }
+
   const [focus, setFocus] = useState<{ x: number, y: number, message?: string }>()
   const focusing = useRef(false)
   const [torch, setTorch] = useState(false)
@@ -63,7 +100,7 @@ export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked
 
   useEffect(() => {
     const video = videoRef.current
-    if (!video) return
+    if (!video || photo || document.hidden) return
 
     let previous = ''
     let lastSeen = 0
@@ -95,7 +132,7 @@ export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked
           throw new Error('La cámara requiere HTTPS y un navegador compatible.')
         }
 
-        const { BrowserMultiFormatReader } = await import('@zxing/browser')
+        const readerModule = visual ? undefined : await import('@zxing/browser')
         if (disposed) return
 
         stream = await navigator.mediaDevices.getUserMedia({
@@ -115,7 +152,13 @@ export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked
         const track = stream.getVideoTracks()[0]
         setTorch(!!(track?.getCapabilities?.() as { torch?: boolean })?.torch)
         setLit(false)
-        const reader = new BrowserMultiFormatReader()
+        if (!readerModule) {
+          video!.srcObject = stream
+          await video!.play()
+          if (!disposed) setStatus('scanning')
+          return
+        }
+        const reader = new readerModule.BrowserMultiFormatReader()
 
         controls = await reader.decodeFromStream(
           stream,
@@ -178,11 +221,17 @@ export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked
       disposed = true
       stop()
     }
-  }, [attempt, continuous])
+  }, [attempt, continuous, visual, photo])
 
   const live = status === 'scanning'
-  return (
-    <section class='fixed inset-0 z-40 w-dvw h-dvh flex flex-col bg-base-200'>
+  return createPortal(
+    <dialog ref={shell} class='fixed inset-0 m-0 max-h-none max-w-none w-dvw h-dvh open:flex flex-col bg-base-200 text-base-content' onCancel={onClose}
+      onKeyDown={e => e.stopPropagation()} onKeyUp={e => e.stopPropagation()}
+      onDragOver={e => { if (visual) e.preventDefault() }} onDrop={e => {
+        if (!visual) return
+        e.preventDefault()
+        if (!photo && e.dataTransfer?.files[0]) setPhoto(e.dataTransfer.files[0])
+      }}>
       <header class='h-16 shrink-0 flex items-center gap-2 px-2 border-b border-base-content/20 bg-base-100'>
         <Button
           fill='ghost'
@@ -193,8 +242,12 @@ export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked
           <Icon><IconArrowLeft /></Icon>
         </Button>
 
-        {!continuous && <h1 class='text-lg font-semibold'>Escanear código</h1>}
-        {torch && <button class='btn btn-sm ml-auto' onClick={async () => {
+        {lens ? <div class='join' role='group' aria-label='Modo de cámara'>
+          {['Escáner', 'Lens'].map((name, i) => <button type='button' key={name} aria-pressed={visual === !!i}
+            class={'join-item btn btn-sm ' + (visual === !!i ? 'btn-primary' : 'btn-soft')}
+            onClick={() => { if (visual !== !!i) { setPhoto(undefined); setVisual(!!i); setTorch(false) } }}>{name}</button>)}
+        </div> : !continuous && <h1 class='text-lg font-semibold'>Escanear código</h1>}
+        {!photo && torch && <button class='btn btn-sm ml-auto' onClick={async () => {
           const stream = videoRef.current?.srcObject as MediaStream
           try {
             const track = stream.getVideoTracks()[0]
@@ -206,7 +259,9 @@ export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked
       </header>
 
       <div class='flex-1 min-h-0 overflow-y-auto flex flex-col p-3'>
-        <div class={`w-full max-w-md mx-auto my-auto flex flex-col gap-4 ${continuous && live ? 'sm:landscape:max-w-4xl sm:landscape:flex-row sm:landscape:items-center' : ''}`}>
+        {photo && lens ? <Suspense fallback={<span class='loading loading-spinner m-auto' />}>
+          <ProductLens {...lens} photo={photo} retry={() => setPhoto(undefined)} close={onClose} disabled={blocked || lens.disabled} />
+        </Suspense> : <div class={`w-full max-w-md mx-auto my-auto flex flex-col gap-4 ${continuous && live ? 'sm:landscape:max-w-4xl sm:landscape:flex-row sm:landscape:items-center' : ''}`}>
           {/* Camera */}
           <div class={`relative w-full aspect-square shrink-0 overflow-hidden rounded-lg border border-base-content/20 bg-black
             ${continuous && live ? 'sm:landscape:w-[min(50%,100dvh-6rem)]' : 'mx-auto max-w-[max(12rem,100dvh-13rem)]'}`}>
@@ -226,9 +281,9 @@ export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked
                   ? <span role='status' class='absolute bottom-2 inset-x-2 z-10 text-sm text-center text-white bg-black rounded-lg py-2'>{focus.message}</span>
                   : <span class='absolute z-10 size-14 -translate-x-1/2 -translate-y-1/2 rounded-md border-2 border-yellow-300'
                     style={{ left: focus.x, top: focus.y }} />)}
-                <div class='absolute inset-[12%] rounded-xl border-2 border-white/70'>
+                {!visual && <div class='absolute inset-[12%] rounded-xl border-2 border-white/70'>
                   <div class='absolute top-1/2 inset-x-3 h-px -translate-y-1/2 bg-red-400/80' />
-                </div>
+                </div>}
               </div>
             )}
 
@@ -248,7 +303,8 @@ export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked
               </span>
             )}
 
-            {continuous && live && children}
+            {!visual && continuous && live && children}
+            {visual && <p class='text-sm text-base-content/70'>Solo se envía a Aegis la foto que captures o elijas.</p>}
 
             {status === 'error' && (
               <span class='text-error text-sm'>{error}</span>
@@ -264,10 +320,18 @@ export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked
               </div>
             )}
           </div>
-        </div>
+        </div>}
       </div>
 
-      {!live && <footer class='shrink-0 p-2 pb-4 border-t border-base-content/20 flex flex-col gap-2'>
+      {visual && !photo && <footer class='shrink-0 flex flex-wrap gap-2 p-3 bg-base-100 border-t border-base-content/20'>
+        {status === 'error' ? <label class='btn btn-primary flex-1 relative overflow-hidden'>Sacar foto
+          <input class='absolute inset-0 opacity-0' type='file' accept='image/*' capture='environment' onChange={e => setPhoto(e.currentTarget.files?.[0])} />
+        </label> : <button type='button' class='btn btn-primary flex-1' disabled={!live || blocked} onClick={capture}>Tomar foto</button>}
+        <label class='btn btn-soft flex-1 relative overflow-hidden'>Elegir foto
+          <input class='absolute inset-0 opacity-0 cursor-pointer' type='file' accept='image/*' onChange={e => setPhoto(e.currentTarget.files?.[0])} />
+        </label>
+      </footer>}
+      {!visual && !live && <footer class='shrink-0 p-2 pb-4 border-t border-base-content/20 flex flex-col gap-2'>
         {(status === 'detected' || status === 'error') && (
           <Button
             color='primary'
@@ -283,6 +347,6 @@ export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked
           Volver
         </Button>
       </footer>}
-    </section>
+    </dialog>, document.body
   )
 }

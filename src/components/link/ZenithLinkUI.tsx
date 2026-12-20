@@ -86,8 +86,9 @@ function LinkedPanel ({ peer, onShare }: { peer: LinkDevice, onShare: () => void
     }
   }
 
+  const disconnect = <Button fill='ghost' disabled={busy} onClick={leave}>Desvincular</Button>
   return <>
-    {link.isGuest() ? <RemoteSale /> : <div class='flex flex-col gap-3'>
+    {link.isGuest() ? <RemoteSale disconnect={disconnect} /> : <div class='flex flex-col gap-3'>
       <p class='text-sm'>Al compartir la venta, {peer.name} podrá agregar y editar artículos.</p>
       <Button color='accent' width='block' onClick={onShare}>Compartir venta</Button>
       <div class='grid gap-2 sm:grid-cols-2'>
@@ -97,7 +98,7 @@ function LinkedPanel ({ peer, onShare }: { peer: LinkDevice, onShare: () => void
       <Permissions guest={peer.id} />
     </div>}
     {message && <p role='alert' class='text-error text-sm'>{message}</p>}
-    <Button fill='ghost' disabled={busy} onClick={leave}>Desvincular</Button>
+    {!link.isGuest() && disconnect}
   </>
 }
 
