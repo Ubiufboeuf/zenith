@@ -79,7 +79,7 @@ const columns: TableColumn<ProductWithCodes>[] = [
 
 // Interfaz temporal hasta implementar una store en vez de pasar por parámetros
 interface Props {
-  onAdd?: (code: string) => void
+  onAdd?: (code: string, productId: string) => void
   disabled?: boolean
   products: ProductWithCodes[]
   query: string
@@ -100,7 +100,7 @@ export function ProductsTable ({ products, results, query, loading, searching, o
 
   function add (product: ProductWithCodes) {
     const code = codeOf(product)
-    if (code && !disabled) onAdd?.(code)
+    if (code && !disabled) onAdd?.(code, product.id)
   }
 
   if (hydrated && mobile) return <MobileProductResults

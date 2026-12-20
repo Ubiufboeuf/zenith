@@ -1,3 +1,4 @@
+import { scanMatches } from '@/lib/sales/scanMatches'
 import { v4 } from 'uuid'
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
@@ -56,10 +57,12 @@ export function shareSale (link: Pick<ZenithLink, 'getDevices' | 'publishSale' |
     if (request.event === 'product:scan') {
       const code = request.data.code.trim()
       if (!state.products.length) throw new Error('El catálogo todavía no está disponible.')
-      const matches = state.products.filter(product => product.codes.some(entry => entry?.code === code))
+      const matches = scanMatches(state.products, code)
       if (!matches.length) throw new Error('Código desconocido. Revisá el producto.')
-      if (matches.length !== 1) throw new Error('Hay varios productos con ese código.')
-      const product = matches[0]
+      const { productId } = request.data
+      if (!productId && matches.length > 1) return { matches }
+      const product = productId ? matches.find(item => item.id === productId) : matches[0]
+      if (!product) throw new Error('El artículo elegido ya no corresponde al código.')
       const existing = lines.find(line => line.productId === product.id)
       if (existing && !existing.enabled) throw new Error('Ese artículo está deshabilitado en la venta.')
       if (!existing && lines.length >= 300) throw new Error('Link admite hasta 300 artículos.')

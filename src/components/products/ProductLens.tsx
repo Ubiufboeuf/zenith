@@ -10,15 +10,16 @@ type Hit = ReturnType<ReturnType<typeof makeRanker>>[number]
 export type LensOptions = {
   products?: Item[]
   label?: string
-  onAdd?: (code: string) => void
+  onAdd?: (code: string, productId: string) => void
   disabled?: boolean
   onSelect?: (id: string) => boolean
 }
 
-export function ProductLens ({ products: provided, label, close, onAdd, disabled, onSelect, photo, retry }: LensOptions & {
+export function ProductLens ({ products: provided, label, close, onAdd, disabled, onSelect, photo, retry, video }: LensOptions & {
   close: () => void
   retry: () => void
-  photo: Blob | HTMLCanvasElement
+  photo?: Blob | HTMLCanvasElement
+  video?: HTMLVideoElement
 }) {
   const [remote, setRemote] = useState<Item[]>([])
   const [loadingCatalog, setLoadingCatalog] = useState(!provided)
@@ -53,9 +54,52 @@ export function ProductLens ({ products: provided, label, close, onAdd, disabled
         setSaved(recall(list))
       }).catch(() => setNotice('No se pudo leer el catálogo de Aegis.')).finally(() => setLoadingCatalog(false))
     }
-    void analyze(photo)
+    if (photo) void analyze(photo)
     return () => engine.close()
   }, [])
+
+  useEffect(() => {
+    if (!video) return
+    setVector(undefined)
+    setText('')
+    setMatches([])
+    if (disabled || loadingCatalog || !products.length) return
+    const controller = new AbortController()
+    const { signal } = controller
+    let timer: ReturnType<typeof setTimeout>
+    let failures = 0
+    async function inspect () {
+      try {
+        if (document.hidden || !video || video.readyState < 2 || !video.videoWidth) return
+        const side = Math.min(video.videoWidth, video.videoHeight)
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = Math.min(640, side)
+        canvas.getContext('2d')!.drawImage(video, (video.videoWidth - side) / 2, (video.videoHeight - side) / 2,
+          side, side, 0, 0, canvas.width, canvas.height)
+        const blob = await encode(canvas)
+        if (signal.aborted || document.hidden) return
+        const data = await engine.search(blob, signal)
+        if (signal.aborted || document.hidden) return
+        failures = 0
+        setVector(data.vector)
+        setMatches(data.matches)
+        setText(data.text)
+        setNotice('')
+        setWarning(data.failed ? 'Algunas fotos no están disponibles.' : '')
+      } catch (error) {
+        if (signal.aborted) return
+        failures++
+        setMatches([])
+        setVector(undefined)
+        setText('')
+        setNotice(error instanceof Error && error.message.includes('Lens') ? error.message : 'Sin conexión con Lens.')
+      } finally {
+        if (!signal.aborted) timer = setTimeout(inspect, failures ? Math.min(10000, 2000 * failures) : 950)
+      }
+    }
+    void inspect()
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [engine, video, disabled, loadingCatalog, products])
 
   async function analyze (input: Blob | HTMLCanvasElement) {
     if (busy) return
@@ -118,10 +162,20 @@ export function ProductLens ({ products: provided, label, close, onAdd, disabled
       else setNotice('No se pudo agregar. Revisá el producto y el estado del cobro.')
     }}>{content}<strong>{label ?? 'Agregar'}</strong></button>
     if (onAdd) return <button key={product.id} type='button' class='flex items-center w-full gap-3 text-left rounded-lg p-3 bg-base-100 border border-base-content/15 hover:border-primary disabled:opacity-50 [&_small]:block [&_small]:opacity-65 [&_strong]:ml-auto' disabled={!main || disabled} onClick={() => {
-      if (main && !disabled) { close(); onAdd(main) }
+      if (main && !disabled) { close(); onAdd(main, product.id) }
     }}>{content}<strong>{label ?? 'Agregar'}</strong></button>
     return <a key={product.id} class='flex items-center w-full gap-3 text-left rounded-lg p-3 bg-base-100 border border-base-content/15 hover:border-primary disabled:opacity-50 [&_small]:block [&_small]:opacity-65 [&_strong]:ml-auto' href={'/products/' + product.id}>{content}<strong>Ver →</strong></a>
   }
+
+  if (video) return <div class='grid gap-2 text-sm'>
+    {!disabled && <>
+      {notice && <span>{notice}</span>}
+      {!notice && !products.length && <span>{loadingCatalog ? 'Leyendo catálogo…' : 'Sin productos disponibles'}</span>}
+      {!notice && products.length > 0 && !hits.length && <span>Buscando coincidencias…</span>}
+      {warning && <span class='text-warning'>{warning}</span>}
+      {!searching && hits.slice(0, 3).map(card)}
+    </>}
+  </div>
 
   return <div class='mx-auto w-full max-w-md flex flex-col gap-3'>
     <div class='flex items-center gap-3'>

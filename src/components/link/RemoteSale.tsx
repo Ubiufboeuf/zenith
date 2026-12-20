@@ -1,3 +1,5 @@
+import { ScanChoice } from '../sales/new/ScanChoice'
+import type { ScanMatch } from '@/lib/sales/scanMatches'
 import { CodeDestination, type Destination } from '../products/new/CodeDestination'
 import { SaleMirror } from './SaleMirror'
 import { PhotoSender } from './PhotoSender'
@@ -93,7 +95,7 @@ function ProductScanner ({ editor }: { editor?: string }) {
     {(busy || error || message) && feedback}
   </>
 
-  return <>{choice}<BarcodeScanner continuous lens={editor ? undefined : { onAdd: code => { setOpen(false); void scan(code) }, label: 'Buscar' }} blocked={paused || busy || !!pendingCode} onScan={scan} onClose={() => { setPaused(false); setOpen(false) }}>
+  return <>{choice}<BarcodeScanner continuous lens={editor ? undefined : { onAdd: code => { void scan(code) }, label: 'Buscar' }} blocked={paused || busy || !!pendingCode} onScan={scan} onClose={() => { setPaused(false); setOpen(false) }}>
     <div class='flex flex-col gap-3'>
       {busy || error || message ? feedback : <span>{editor ? 'Nuevo producto' : 'Buscar en Productos'}</span>}
       <Button size='sm' onClick={() => setPaused(!paused)}>{paused ? 'Continuar' : 'Pausar'}</Button>
@@ -106,7 +108,8 @@ export function RemoteSale ({ disconnect }: { disconnect: import('preact').Compo
   const [mode, setMode] = useState<Mode>('hub')
   const [asking, setAsking] = useState(false)
   const [openingSale, setOpeningSale] = useState(false)
-  const [last, setLast] = useState('')
+  const [last, setLast] = useState<{ code: string, productId?: string }>()
+  const [pending, setPending] = useState<{ code: string, matches: ScanMatch[] }>()
   const [count, setCount] = useState(0)
   const [paused, setPaused] = useState(false)
   const [sale, setSale] = useState<LinkedSale | null>(null)
@@ -126,11 +129,12 @@ export function RemoteSale ({ disconnect }: { disconnect: import('preact').Compo
   function update (next: LinkedSale | null) {
     const previous = latest.current
     if (next && next.draftId === previous?.draftId && next.revision === previous.revision) return
+    setPending(undefined)
     latest.current = next
     setSale(next)
     if (!next) {
       setMode('hub')
-      setLast('')
+      setLast(undefined)
       setCount(0)
     }
     setPreview(undefined)
@@ -187,7 +191,7 @@ export function RemoteSale ({ disconnect }: { disconnect: import('preact').Compo
     setAsking(false)
   }
 
-  async function run (operation: 'undo' | 'query' | 'apply' | 'scan' | 'refresh', value = '') {
+  async function run (operation: 'undo' | 'query' | 'apply' | 'scan' | 'refresh', value = '', productId?: string) {
     if (lock.current) return
     lock.current = true
     setBusy(true)
@@ -209,11 +213,17 @@ export function RemoteSale ({ disconnect }: { disconnect: import('preact').Compo
       }
       if (operation === 'undo') {
         setMessage(await link.request('product:undo', version))
-        setLast('')
+        setLast(undefined)
         setCount(n => Math.max(0, n - 1))
       } else if (operation === 'scan') {
-        setMessage(await link.request('product:scan', { ...version, code: value }))
-        setLast(value)
+        const result = await link.request('product:scan', { ...version, code: value, productId })
+        if (typeof result !== 'string') {
+          if (sale !== latest.current) throw new Error('La venta cambió. Volvé a escanear.')
+          setPending({ code: value, matches: result.matches })
+          return
+        }
+        setMessage(result)
+        setLast({ code: value, productId })
         if (scanning) {
           setCount(n => n + 1)
           beep()
@@ -225,7 +235,7 @@ export function RemoteSale ({ disconnect }: { disconnect: import('preact').Compo
       setPreview(undefined)
       update(await link.request('sale:read', null))
     } catch (err) {
-      if (operation === 'scan') setLast('')
+      if (operation === 'scan') setLast(undefined)
       setError(err instanceof Error ? err.message : 'No se pudo completar la acción.')
       setPreview(undefined)
     } finally {
@@ -241,18 +251,23 @@ export function RemoteSale ({ disconnect }: { disconnect: import('preact').Compo
     setMessage('')
   }
 
-  if (scanning && sale && !sale.paused) return <BarcodeScanner continuous lens={{ onAdd: code => { setScanning(false); void run('scan', code) } }} blocked={busy || paused}
+  const choice = pending && <ScanChoice {...pending} cancel={() => setPending(undefined)} choose={id => {
+    setPending(undefined)
+    void run('scan', pending.code, id)
+  }} />
+
+  if (scanning && sale && !sale.paused) return <>{choice}<BarcodeScanner continuous lens={{ onAdd: (code, id) => { void run('scan', code, id) } }} blocked={busy || paused || !!pending}
     onScan={value => { if (!paused) void run('scan', value) }} onClose={() => setScanning(false)}>
     <div class='flex flex-col gap-3'>
       <div class='flex justify-between items-center'><span>{count} {count === 1 ? 'lectura' : 'lecturas'}</span><strong>{formatCurrency(sale.total, sale.currency)}</strong></div>
       <strong class={error ? 'text-error' : 'text-accent'}>{paused ? 'En pausa' : busy ? 'Confirmando…' : error || message || ' '}</strong>
       <div class='flex flex-wrap justify-center gap-2'>
         <Button size='sm' onClick={() => setPaused(!paused)}>{paused ? 'Continuar' : 'Pausar'}</Button>
-        <Button size='sm' disabled={!last || busy || paused} onClick={() => run('scan', last)}>+1</Button>
+        <Button size='sm' disabled={!last || busy || paused} onClick={() => last && run('scan', last.code, last.productId)}>+1</Button>
         <Button size='sm' disabled={!sale.undo || busy} onClick={() => run('undo')}>Deshacer</Button>
       </div>
     </div>
-  </BarcodeScanner>
+  </BarcodeScanner></>
 
   if (mode === 'mirror' && sale) return <SaleMirror sale={sale} close={() => enter('hub')} />
 
@@ -296,16 +311,18 @@ export function RemoteSale ({ disconnect }: { disconnect: import('preact').Compo
   const field = preview?.field
   const back = <button class='btn btn-sm btn-ghost self-start' onClick={() => enter(mode === 'products' ? 'assistant' : 'hub')}>← Volver</button>
   if (mode === 'products') return <>
+    {choice}
     <div class='flex items-center gap-3'>
       {back}
       <span role='status' class={`text-sm truncate ${error || sale.paused ? 'text-warning' : 'text-accent'}`}>
         {sale.paused ? 'Cobro en curso' : busy ? 'Agregando…' : error || message}
       </span>
     </div>
-    <ProductPicker add={value => run('scan', value)} disabled={busy || sale.paused} />
+    <ProductPicker add={(value, id) => run('scan', value, id)} disabled={busy || sale.paused} />
   </>
 
   return <div class='link-assistant flex flex-col gap-4 min-w-0'>
+    {choice}
     <div class='flex items-center justify-between gap-2'>
       {back}
       <strong class='text-xl tabular-nums'>{formatCurrency(sale.total, sale.currency)}</strong>

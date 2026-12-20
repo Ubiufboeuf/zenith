@@ -1,3 +1,4 @@
+import type { ScanMatch } from '@/lib/sales/scanMatches'
 import type { Currency } from './currencyTypes'
 
 export type LinkRole = 'host' | 'guest'
@@ -65,7 +66,7 @@ export interface LinkActions {
   'catalog:scan': { data: { code: string }, result: string }
   'product:code': { data: { editor: string, code: string, target: 'MAIN' | 'BARCODE_INTERNAL' | 'BARCODE_PROVIDER' | 'QR_INTERNAL' }, result: string }
   'product:undo': { data: SaleVersion, result: string }
-  'product:scan': { data: SaleVersion & { code: string }, result: string }
+  'product:scan': { data: SaleVersion & { code: string, productId?: string }, result: string | { matches: ScanMatch[] } }
   'thunder:query': { data: SaleVersion & { query: string }, result: LinkedPreview }
   'thunder:apply': { data: SaleVersion & { planId: string, ids: string[] }, result: string }
 }

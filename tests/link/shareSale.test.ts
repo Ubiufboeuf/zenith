@@ -115,3 +115,20 @@ test('Deshacer solo revierte la última lectura válida y no pisa ediciones loca
   expect(() => undo(4)).toThrow()
   expect(useNewSaleStore.getState().listedItems[0].quantity).toBe(9)
 })
+
+test('Un código compartido requiere elegir un ID válido antes de sumar una unidad', () => {
+  const first = useNewSaleStore.getState().products[0]
+  const other = { ...first, id: v4(), subtitle: 'Otra presentación', codes: [...first.codes, ...first.codes] }
+  useNewSaleStore.setState({ products: [first, other] })
+  const scan = (productId?: string) => handle({ event: 'product:scan', data: { ...version, code: '0123', productId } })
+  const result = scan() as { matches: { id: string }[] }
+  expect(result.matches.map(item => item.id)).toEqual([first.id, other.id])
+  expect(result.matches[0]).not.toHaveProperty('costPrice')
+  expect(() => scan(v4())).toThrow()
+  expect(useNewSaleStore.getState().listedItems[0].quantity).toBe(1)
+  unregister()
+  let added = ''
+  unregister = registerSaleProductAction(productId => { added = productId; return true })
+  scan(other.id)
+  expect(added).toBe(other.id)
+})

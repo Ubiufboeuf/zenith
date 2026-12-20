@@ -8,7 +8,7 @@ import { MobileProductSearch } from './MobileProductSearch'
 import { Icon } from '../ui/Icon'
 import { IconScan, IconSearch } from '../ui/Icons'
 import { useState } from 'preact/hooks'
-import { BarcodeScanner } from '../ui/BarcodeScanner'
+import { SaleScanner } from '../sales/new/SaleScanner'
 
 interface Props {
   listedItems: ListedItem[]
@@ -26,35 +26,10 @@ export function MobileListView ({ listedItems, onAddProduct }: Props) {
   const openCheckoutModal = useNewSaleStore((state) => state.openCheckoutModal)
 
   const [scanning, setScanning] = useState(false)
-  const [scanFeedback, setScanFeedback] = useState('')
-
-  function handleScan (code: string) {
-    const matches = products.filter((product) =>
-      product.codes.some((entry) => entry?.code === code)
-    )
-
-    if (matches.length !== 1) {
-      setScanFeedback(matches.length
-        ? 'El código corresponde a más de un producto. Selecciónalo manualmente.'
-        : 'No se encontró ningún producto con este código.')
-      return
-    }
-
-    onAddProduct(matches[0].id)
-    setScanning(false)
-  }
-
   const displayTotal = getAmountToDisplayFromDefaultCurrency(total, saleCurrency, 2, 2)
   
   if (scanning && newSalePanel === 'products') {
-    return (
-      <BarcodeScanner
-        lens={{ products, onSelect: onAddProduct, disabled: checkout }}
-        onScan={handleScan}
-        feedback={scanFeedback}
-        onClose={() => setScanning(false)}
-      />
-    )
+    return <SaleScanner products={products} disabled={checkout} onSelect={onAddProduct} close={() => setScanning(false)} />
   }
 
   if (newSalePanel === 'search') {
@@ -82,10 +57,7 @@ export function MobileListView ({ listedItems, onAddProduct }: Props) {
           fill='soft'
           class='shrink-0'
           title='Escáner / Lens'
-          onClick={() => {
-            setScanFeedback('')
-            setScanning(true)
-          }}
+          onClick={() => setScanning(true)}
         >
           <Icon class='size-5'><IconScan /></Icon>
         </Button>

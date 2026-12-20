@@ -11,7 +11,7 @@ import { FilterProductsModal } from './FilterProductsModal'
 import { NewProduct } from './NewProduct'
 
 interface Props {
-  onAdd?: (code: string) => void
+  onAdd?: (code: string, productId: string) => void
   disabled?: boolean
 }
 
