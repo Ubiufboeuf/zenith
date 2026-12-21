@@ -7,9 +7,11 @@ import { ListFiltersModal } from '../ui/modal/ListFiltersModal'
 import { createSaleSearch } from '@/lib/search/lake/sales'
 import { useLakeSearch } from '@/hooks/useLakeSearch'
 import { MODALS } from '@/stores/modalStore'
+import { SalesContextMenu } from './SalesContextMenu'
 
 export function SalesView () {
   const [searchQuery, setSearchQuery] = useState('')
+  const [newestFirst, setNewestFirst] = useState(false)
 
   const {
     items: sales,
@@ -20,9 +22,11 @@ export function SalesView () {
 
   const sortedSales = useMemo(() => {
     return [...sales].sort((a, b) => {
-      return Date.parse(a.createdAt) - Date.parse(b.createdAt)
+      const difference = Date.parse(a.createdAt) - Date.parse(b.createdAt)
+
+      return newestFirst ? -difference : difference
     })
-  }, [sales])
+  }, [sales, newestFirst])
 
   const { results, searching } = useLakeSearch(sortedSales, searchQuery, createSaleSearch)
 
@@ -31,10 +35,19 @@ export function SalesView () {
       <SearchSection
         id='search-sales'
         placeholder='Busca por comprobante, tipo de venta, cliente...'
+        value={searchQuery}
         onSearch={setSearchQuery}
         filterModal={MODALS.FILTER_SALES}
+        options={
+          <SalesContextMenu
+            newestFirst={newestFirst}
+            onNewestFirstChange={setNewestFirst}
+            searchQuery={searchQuery}
+            onClearSearch={() => setSearchQuery('')}
+          />
+        }
       />
-
+      
       { error && <span class='text-sm text-error'>{error}</span> }
 
       <SalesTable

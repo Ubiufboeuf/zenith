@@ -8,7 +8,7 @@ import { Keybinds } from '../../Keybinds'
 import { useRef } from 'preact/hooks'
 import { CameraButton } from '../../camera/CameraButton'
 
-export function SearchSection ({ id, value, class: className = '', placeholder, cameraModal, filterModal, onSearch }: SearchSectionProps) {
+export function SearchSection ({ id, value, class: className = '', placeholder, cameraModal, filterModal, options, onSearch }: SearchSectionProps) {
   const handleInput = (event: TargetedEvent<HTMLInputElement>) => onSearch(event.currentTarget.value)
   const inputRef = useRef<HTMLInputElement>(null)
   
@@ -36,7 +36,7 @@ export function SearchSection ({ id, value, class: className = '', placeholder, 
         />
       ) }
       { filterModal && <Filters modal={filterModal} /> }
-      <SearchOptions />
+      { options ?? <SearchOptions /> }
     </section>
   )
 }
