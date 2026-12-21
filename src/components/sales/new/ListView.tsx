@@ -1,4 +1,5 @@
-import { LensButton } from '@/components/products/LensButton'
+import { SaleScanner } from './SaleScanner'
+import { MODALS } from '@/stores/modalStore'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { IconList, IconSearch } from '@/components/ui/Icons'
@@ -8,6 +9,7 @@ import { MobileListView } from '@/components/responsive/MobileListView'
 import { useSaleList } from '@/hooks/sales/useSaleList'
 import { SaleLines } from './list/SaleLines'
 import { SaleCatalogSearch } from './list/SaleCatalogSearch'
+import { CameraButton } from '@/components/ui/camera/CameraButton'
 
 export type { ListedItem } from '@/types/sales/listedItemTypes'
 
@@ -46,7 +48,12 @@ export function ListView () {
           <Keybinds keys='F2' onBind={() => setPage(2)} when={whenToFocus} />
         </Button>
 
-        <LensButton products={products} onSelect={handleAddProduct} disabled={checkout} />
+        <CameraButton
+          modal={MODALS.CAMERA_SALE}
+          label='Cámara'
+          class='btn-ghost'
+          disabled={checkout}
+        />
 
         { page === 2 && (
           <Pagination
@@ -63,5 +70,10 @@ export function ListView () {
         ) }
       </div>
     </section>
+    <SaleScanner
+      products={products}
+      disabled={checkout}
+      onSelect={handleAddProduct}
+    />
   </>
 }

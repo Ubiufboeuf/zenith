@@ -10,7 +10,7 @@ Las rutas de la columna Presentación son relativas a `src/components/`; las de 
 
 | Zona | Presentación | Lógica |
 | --- | --- | --- |
-| Escáner | `ui/BarcodeScanner.tsx`, `ui/scanner/`, `ui/ScannerControls.tsx`, `ui/Scanner.css` | `scanner/useBarcodeScanner.ts` |
+| Escáner | `ui/BarcodeScanner.tsx`, `ui/scanner/`, `ui/ScannerControls.tsx`, `ui/Scanner.css` | `scanner/useCamera.ts` |
 | Lens | `products/ProductLens.tsx`, `products/lens/` | `lens/useProductLens.ts` |
 | Link | `link/ZenithLinkUI.tsx`, `HostPanel.tsx`, `GuestPanel.tsx`, `LinkedPanel.tsx`, `LinkPresence.tsx`, `LinkRequest.tsx` | `link/` |
 | Venta remota | `link/RemoteSale.tsx`, `link/remote/`, `link/SaleMirror.tsx`, `link/ProductPicker.tsx`, `link/PhotoSender.tsx` | `link/useRemoteSale.ts`, `useRemoteProductScanner.ts`, `useSaleLink.ts`, `usePhotoSender.ts` |
@@ -25,12 +25,12 @@ Cuando se omite un directorio en una celda, se refiere al mismo directorio del a
 
 ## Escáner y Lens
 
-- `ScannerHeader.tsx`: título, modo y navegación.
-- `ScannerViewport.tsx`: cámara, encuadre, indicadores y capas.
-- `ScannerTools.tsx` y `ScannerControls.tsx`: acciones, iconos e interacciones visuales.
+- `CameraHeader.tsx`: título, modo y navegación.
+- `CameraViewport.tsx`: cámara, encuadre, indicadores y capas.
+- `CameraTools.tsx` y `ScannerControls.tsx`: acciones, iconos e interacciones visuales.
 - `Scanner.css`: geometría y estilos del escáner. Las variables de colores están declaradas al comienzo; conservan los valores originales.
 - `LensLiveResults.tsx`, `LensPhotoResults.tsx`, `LensResult.tsx` y `LensTeachProduct.tsx`: resultados en directo, reconocimiento desde foto, tarjetas y enseñanza.
-- `useBarcodeScanner.ts` y `useProductLens.ts`: coordinación de cámara, captura, lectura y búsqueda, sin marcado visual.
+- `useCamera.ts` y `useProductLens.ts`: coordinación de cámara, captura, lectura y búsqueda, sin marcado visual.
 - `src/lib/scanner/frame.ts`, `reading.ts`, `src/lib/lens/` y `src/types/lensTypes.ts`: utilidades y tipos que se pueden mantener al modificar la interfaz.
 
 ## Link y otros flujos

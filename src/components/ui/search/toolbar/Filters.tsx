@@ -34,11 +34,10 @@ export function Filters ({ modal }: { modal: string }) {
   }, [modal])
 
   return (
-    <Button id='filter-button' fill='outline' class='bg-base-100 not-sm:btn-square not-hover:border-base-content/20' onClick={showFiltersModal}>
+    <Button id='filter-button' fill='outline' shape='square' class='bg-base-100 not-sm:btn-square not-hover:border-base-content/20' onClick={showFiltersModal}>
       <Icon class='size-4'>
         <IconFilter />
       </Icon>
-      <span class='not-sm:hidden'>Filtrar</span>
     </Button>
   )
 }

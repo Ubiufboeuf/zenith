@@ -3,15 +3,20 @@ import type { RemoteSaleController } from '@/hooks/link/useRemoteSale'
 import { destinations } from '@/types/linkTypes'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
-import { IconCart, IconPlus, IconList, IconBoxes, IconScan, IconTable } from '../../ui/Icons'
+import { IconCart, IconPlus, IconList, IconBoxes, IconTable } from '../../ui/Icons'
 import { PhotoSender } from '../PhotoSender'
 import { RemoteProductScanner } from './RemoteProductScanner'
+import { CameraButton } from '@/components/ui/camera/CameraButton'
+import { MODALS } from '@/stores/modalStore'
 
 export function RemoteHub ({ controller, disconnect }: { controller: RemoteSaleController, disconnect: ComponentChildren }) {
-  const { host, sale, asking, error, enter, navigate } = controller
+  const { host, sale, asking, error, enter, prepareScanner, navigate } = controller
 
   const routes = [['sale', IconCart], ['product', IconPlus], ['sales', IconList], ['products', IconBoxes]] as const
-  const actions = [['scanner', 'Escáner / Lens', IconScan], ['products', 'Agregar productos', IconBoxes], ['mirror', 'Modo espejo', IconTable]] as const
+  const actions = [
+    ['products', 'Agregar productos', IconBoxes],
+    ['mirror', 'Modo espejo', IconTable]
+  ] as const
   const editor = host?.context === 'product' ? host.editor : undefined
   const catalog = host?.context === 'products'
   const canSendPhoto = editor || host?.context === 'camera'
@@ -21,6 +26,14 @@ export function RemoteHub ({ controller, disconnect }: { controller: RemoteSaleC
       {(editor || catalog) && <RemoteProductScanner key={editor ?? 'catalog'} editor={editor} />}
       {canSendPhoto && <PhotoSender />}
       {sale?.paused && <span class='text-sm text-warning'>Cobro en curso · Solo lectura</span>}
+      { sale && (
+        <CameraButton
+          modal={MODALS.CAMERA_LINK_SALE}
+          label='Cámara'
+          disabled={asking || sale.paused}
+          beforeOpen={prepareScanner}
+        />
+      ) }
       {sale && actions.map(([target, label, Glyph]) => <Button key={target} fill='soft'
         disabled={asking || (sale.paused && target !== 'mirror')} onClick={() => enter(target)}>
         <Icon class='size-5'><Glyph /></Icon>{label}

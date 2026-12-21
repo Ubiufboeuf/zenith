@@ -3,6 +3,7 @@ import { link } from '@/models/link'
 import type { ScanMatch } from '@/lib/sales/scanMatches'
 import type { LinkDestination, LinkedPreview, LinkedSale } from '@/types/linkTypes'
 import { beep } from '@/lib/link/scanFeedback'
+import { closeModal, MODALS } from '@/stores/modalStore'
 
 export type RemoteSaleMode = 'hub' | 'assistant' | 'mirror' | 'products'
 
@@ -42,7 +43,10 @@ export function useRemoteSale () {
     }
     setPreview(undefined)
     setSelected([])
-    if (!next || next.paused) setScanning(false)
+    if (!next || next.paused || (previous && previous.draftId !== next.draftId)) {
+      setScanning(false)
+      closeModal(MODALS.CAMERA_LINK_SALE)
+    }
     if (!lock.current) {
       setMessage('')
       setError(reviewing.current && next && !next.paused ? 'La venta cambió. Volvé a calcular la vista previa.' : '')
@@ -60,14 +64,22 @@ export function useRemoteSale () {
     return () => { off(); unsubscribe() }
   }, [])
 
-  function enter (target: RemoteSaleMode | 'scanner') {
+  function enter (target: RemoteSaleMode) {
     setMessage('')
     setError('')
     setPreview(undefined)
-    if (target === 'scanner') {
-      setPaused(false)
-      setScanning(true)
-    } else setMode(target)
+    setMode(target)
+  }
+
+  function prepareScanner () {
+    if (!latest.current || latest.current.paused) return false
+
+    setMessage('')
+    setError('')
+    setPreview(undefined)
+    setPaused(false)
+
+    return true
   }
 
   useEffect(() => {
@@ -163,7 +175,7 @@ export function useRemoteSale () {
 
   return {
     host, mode, sale, asking, last, pending, count, paused, preview, selected, query, code,
-    scanning, busy, error, message, enter, navigate, run, edit, setCode, setSelected,
+    scanning, busy, error, message, enter, prepareScanner, navigate, run, edit, setCode, setSelected,
     setPreview, setPaused, setScanning, chooseProduct, cancelChoice: () => setPending(undefined)
   }
 }

@@ -1,11 +1,13 @@
 import { useState } from 'preact/hooks'
-import { BarcodeScanner } from '@/components/ui/BarcodeScanner'
+import { CameraModal } from '@/components/ui/camera/CameraModal'
+import { closeModal, MODALS } from '@/stores/modalStore'
 import { CodeDestination } from './CodeDestination'
 import { scanProductCode } from '@/lib/products/scanProductCode'
 import type { DraftErrors, ProductDraft } from '@/lib/products/productDraft'
 import { ProductField, ProductPriceField } from './ProductFields'
 import { ProductCodesEditor } from './ProductCodesEditor'
 import { ProductImagesEditor } from './ProductImagesEditor'
+import { CameraButton } from '@/components/ui/camera/CameraButton'
 
 interface Props {
   draft: ProductDraft
@@ -15,9 +17,9 @@ interface Props {
 
 export function ProductIndividual (props: Props) {
   const { draft, errors, onChange } = props
-  const [scanning, setScanning] = useState(false)
   const [code, setCode] = useState('')
   const [feedback, setFeedback] = useState('')
+
   return (
     <div class='grid gap-4 items-start xl:grid-cols-[minmax(0,1fr)_320px]'>
       <div class='flex flex-col gap-4 min-w-0'>
@@ -43,9 +45,19 @@ export function ProductIndividual (props: Props) {
         <section class='rounded-xl border border-base-content/15 bg-base-100 p-5'>
           <div class='flex items-end gap-2 mb-4'>
             <div class='flex-1 min-w-0'><ProductField {...props} field='mainCode' label='Código principal' placeholder='Ej. 900010' required /></div>
-            <button type='button' class='btn btn-soft' onClick={() => { setFeedback(''); setScanning(true) }}>Escanear</button>
+            <CameraButton
+              modal={MODALS.CAMERA_PRODUCT_CREATION}
+              label='Escanear'
+            />
           </div>
-          {scanning && <BarcodeScanner onScan={value => { setScanning(false); setCode(value.trim()) }} onClose={() => setScanning(false)} />}
+          <CameraModal
+            modal={MODALS.CAMERA_PRODUCT_CREATION}
+            onOpen={() => setFeedback('')}
+            onScan={value => {
+              closeModal(MODALS.CAMERA_PRODUCT_CREATION)
+              setCode(value.trim())
+            }}
+          />
           {code && <CodeDestination main={draft.mainCode} code={code} cancel={() => setCode('')} choose={target => {
             try {
               onChange(scanProductCode(draft, code, target))

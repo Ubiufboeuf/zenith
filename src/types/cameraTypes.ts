@@ -1,7 +1,11 @@
 import type { ComponentChildren } from 'preact'
 import type { LensOptions } from '@/types/lensTypes'
 
-export interface BarcodeScannerProps {
+export type CameraMode = 'scanner' | 'lens'
+
+export type CameraStatus = 'loading' | 'scanning' | 'detected' | 'error'
+
+export interface CameraProps {
   onScan: (code: string) => void
   onClose: () => void
   feedback?: string
@@ -10,5 +14,3 @@ export interface BarcodeScannerProps {
   lens?: LensOptions
   children?: ComponentChildren
 }
-
-export type ScannerStatus = 'loading' | 'scanning' | 'detected' | 'error'

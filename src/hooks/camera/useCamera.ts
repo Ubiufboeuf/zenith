@@ -1,21 +1,25 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { cameraPoint, focusCamera, localContrast } from '@/lib/cameraFocus'
 import type { IScannerControls } from '@zxing/browser'
-import type { BarcodeScannerProps, ScannerStatus } from '@/types/scannerTypes'
+import type { CameraProps, CameraStatus, CameraMode } from '@/types/cameraTypes'
 import { captureSquareFrame, readCodeFromImage } from '@/lib/scanner/frame'
 import { acceptContinuousRead, cameraErrorMessage } from '@/lib/scanner/reading'
+import type { RefObject } from 'preact'
 
-export function useBarcodeScanner ({ onScan, onClose, continuous, blocked, lens }: BarcodeScannerProps) {
-  const [visual, setVisual] = useState(false)
+export function useCamera ({ onScan, onClose, continuous, blocked, lens }: CameraProps, dialogRef: RefObject<HTMLDialogElement>) {
+  const [mode, setMode] = useState<CameraMode>('scanner')
+  const visual = mode === 'lens'
   const [front, setFront] = useState(false)
   const [multiple, setMultiple] = useState(false)
   const [paused, setPaused] = useState(false)
   const inactive = blocked || (visual && (paused || lens?.disabled))
   const [photo, setPhoto] = useState<Blob | HTMLCanvasElement>()
-  const shell = useRef<HTMLDialogElement>(null)
+
   useEffect(() => {
-    if (!shell.current?.open) shell.current?.showModal()
-    const hide = () => { if (!photo) setAttempt(value => value + 1) }
+    const hide = () => {
+      if (!photo) setAttempt(value => value + 1)
+    }
+
     document.addEventListener('visibilitychange', hide)
     return () => document.removeEventListener('visibilitychange', hide)
   }, [photo])
@@ -57,7 +61,7 @@ export function useBarcodeScanner ({ onScan, onClose, continuous, blocked, lens 
       const value = await readCodeFromImage(file)
       if (!value) throw new Error()
       setFileMessage('')
-      if (!shell.current?.isConnected || blockedRef.current) return
+      if (!dialogRef.current?.open || blockedRef.current) return
       if (!continuous) { setFileCode(true); setCode(value); setStatus('detected') }
       lastRead.current = { value, time: performance.now() }
       onScanRef.current(value)
@@ -74,7 +78,7 @@ export function useBarcodeScanner ({ onScan, onClose, continuous, blocked, lens 
   onScanRef.current = onScan
 
   const [attempt, setAttempt] = useState(0)
-  const [status, setStatus] = useState<ScannerStatus>('loading')
+  const [status, setStatus] = useState<CameraStatus>('loading')
   const [error, setError] = useState('')
   const [code, setCode] = useState('')
 
@@ -239,12 +243,12 @@ export function useBarcodeScanner ({ onScan, onClose, continuous, blocked, lens 
     setAttempt(n => n + 1)
   }
 
-  function changeMode (next: boolean) {
-    if (visual !== next) {
-      setPaused(false)
-      setVisual(next)
-      restart()
-    }
+  function changeMode (next: CameraMode) {
+    if (mode === next || (next === 'lens' && !lens)) return
+
+    setPaused(false)
+    setMode(next)
+    restart()
   }
 
   function switchCamera () {
@@ -263,11 +267,11 @@ export function useBarcodeScanner ({ onScan, onClose, continuous, blocked, lens 
   }
 
   return {
-    shell, videoRef, visual, photo, inactive, reading, adjusting, status, error, code,
+    videoRef, mode, photo, inactive, reading, adjusting, status, error, code,
     live, torch, lit, multiple, focus, manual, focusLimited, fileMessage, paused,
-    restart, stopLens, selectFile, nativePhoto, focusAt, capture, changeMode, switchCamera,
-    toggleTorch, togglePause: () => setPaused(!paused)
+    restart, stopLens, selectFile, nativePhoto, focusAt, capture, changeMode,
+    switchCamera, toggleTorch, togglePause: () => setPaused(!paused)
   }
 }
 
-export type ScannerController = ReturnType<typeof useBarcodeScanner>
+export type CameraController = ReturnType<typeof useCamera>

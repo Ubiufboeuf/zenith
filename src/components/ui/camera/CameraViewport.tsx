@@ -1,8 +1,10 @@
-import type { ScannerController } from '@/hooks/scanner/useBarcodeScanner'
-import { Glyph } from '../ScannerControls'
+import type { CameraController } from '@/hooks/camera/useCamera'
+import { Glyph } from '../camera/CameraControls'
 
-export function ScannerViewport ({ scanner, feedback }: { scanner: ScannerController, feedback?: string }) {
-  const { videoRef, focusAt, live, visual, adjusting, inactive, multiple, switchCamera, focus, manual, restart, status, reading, code, error } = scanner
+export function CameraViewport ({ scanner, feedback }: { scanner: CameraController, feedback?: string }) {
+  const { videoRef, focusAt, live, mode, adjusting, inactive, multiple, switchCamera, focus, manual, restart, status, reading, code, error } = scanner
+
+  const visual = mode === 'lens'
   const stopped = status === 'detected' || status === 'error'
 
   return (

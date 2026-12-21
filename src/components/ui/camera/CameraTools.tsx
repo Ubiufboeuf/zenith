@@ -1,8 +1,9 @@
-import type { ScannerController } from '@/hooks/scanner/useBarcodeScanner'
-import { Glyph } from '../ScannerControls'
+import type { CameraController } from '@/hooks/camera/useCamera'
+import { Glyph } from '@/components/ui/camera/CameraControls'
 
-export function ScannerTools ({ scanner, continuous }: { scanner: ScannerController, continuous?: boolean }) {
-  const { visual, live, paused, togglePause, inactive, reading, focusLimited, selectFile, adjusting, capture } = scanner
+export function CameraTools ({ scanner, continuous }: { scanner: CameraController, continuous?: boolean }) {
+  const { mode, live, paused, togglePause, inactive, reading, focusLimited, selectFile, adjusting, capture } = scanner
+  const visual = mode === 'lens'
 
   return (
     <div class='sc-tools'>

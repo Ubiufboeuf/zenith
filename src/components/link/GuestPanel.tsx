@@ -1,11 +1,11 @@
 import { Button } from '../ui/Button'
-import { Icon } from '../ui/Icon'
-import { IconScan } from '../ui/Icons'
-import { BarcodeScanner } from '../ui/BarcodeScanner'
+import { CameraModal } from '@/components/ui/camera/CameraModal'
+import { closeModal, MODALS } from '@/stores/modalStore'
 import { useGuestInvitation } from '@/hooks/link/useGuestInvitation'
+import { CameraButton } from '../ui/camera/CameraButton'
 
 export function GuestPanel ({ token }: { token?: string }) {
-  const { code, error, scanning, busy, join, scan, enterCode, setScanning } = useGuestInvitation()
+  const { code, error, busy, join, scan, enterCode } = useGuestInvitation()
 
   return <div class='flex flex-col items-center gap-5 text-center'>
     {token && <Button color='accent' width='block' disabled={busy} onClick={() => join(token)}>Aceptar invitación del QR</Button>}
@@ -21,10 +21,19 @@ export function GuestPanel ({ token }: { token?: string }) {
     </label>
     {busy && <p role='status'>Vinculando…</p>}
     {error && <p role='alert' class='text-sm text-error'>{error}</p>}
-    <Button color='accent' fill='soft' disabled={busy} onClick={() => setScanning(true)}>
-      <Icon class='size-5'><IconScan /></Icon>
-      Escanear QR
-    </Button>
-    {scanning && <BarcodeScanner onScan={scan} onClose={() => setScanning(false)} />}
+    <CameraButton
+      modal={MODALS.CAMERA_LINK_INVITATION}
+      label='Escanear QR'
+      class='btn-accent btn-soft'
+      disabled={busy}
+    />
+
+    <CameraModal
+      modal={MODALS.CAMERA_LINK_INVITATION}
+      onScan={value => {
+        closeModal(MODALS.CAMERA_LINK_INVITATION)
+        scan(value)
+      }}
+    />
   </div>
 }

@@ -51,5 +51,15 @@ export function useSaleScanner ({ products, disabled, onSelect }: {
     setPending(code.trim())
   }
 
-  return { feedback, pending, setPending, paused, setPaused, current, total, currency, add, undo, scan }
+  function reset () {
+    setFeedback('')
+    setPending('')
+    setPaused(false)
+    setLast(undefined)
+  }
+
+  return {
+    feedback, pending, setPending, paused, setPaused,
+    current, total, currency, add, undo, scan, reset
+  }
 }

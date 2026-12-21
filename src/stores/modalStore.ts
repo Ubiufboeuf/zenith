@@ -2,7 +2,14 @@ import { waterfall } from '@/models/emitter'
 
 export const MODALS = {
   FILTER_PRODUCTS: 'filter-products',
-  FILTER_SALES: 'filter-sales'
+  FILTER_SALES: 'filter-sales',
+  CAMERA_PRODUCTS: 'camera-products',
+  CAMERA_SALE: 'camera-sale',
+  CAMERA_PRODUCT_CREATION: 'camera-product-creation',
+  CAMERA_LINK: 'camera-link',
+  CAMERA_LINK_INVITATION: 'camera-link-invitation',
+  CAMERA_LINK_PRODUCTS: 'camera-link-products',
+  CAMERA_LINK_SALE: 'camera-link-sale'
 } as const
 
 const modals = new Map<string, HTMLDialogElement>()
@@ -24,14 +31,14 @@ function getModal (name: string) {
 }
 
 export function openModal (name: string) {
-  const modal = modals.get(name) ?? getModal(name)
+  const modal = getModal(name)
   modal?.showModal()
   waterfall.emit('open-modal', name)
   waterfall.emit(`open-modal:${name}`)
 }
 
 export function closeModal (name: string) {
-  const modal = modals.get(name) ?? getModal(name)
+  const modal = getModal(name)
   modal?.close()
   waterfall.emit('close-modal', name)
   waterfall.emit(`close-modal:${name}`)

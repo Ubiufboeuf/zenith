@@ -6,9 +6,10 @@ import { ProductCard } from '../products/ProductCard'
 import { Button } from '../ui/Button'
 import { MobileProductSearch } from './MobileProductSearch'
 import { Icon } from '../ui/Icon'
-import { IconScan, IconSearch } from '../ui/Icons'
-import { useState } from 'preact/hooks'
+import { IconSearch } from '../ui/Icons'
 import { SaleScanner } from '../sales/new/SaleScanner'
+import { MODALS } from '@/stores/modalStore'
+import { CameraButton } from '../ui/camera/CameraButton'
 
 interface Props {
   listedItems: ListedItem[]
@@ -25,18 +26,13 @@ export function MobileListView ({ listedItems, onAddProduct }: Props) {
   const saleCurrency = useNewSaleStore((state) => state.currency)
   const openCheckoutModal = useNewSaleStore((state) => state.openCheckoutModal)
 
-  const [scanning, setScanning] = useState(false)
   const displayTotal = getAmountToDisplayFromDefaultCurrency(total, saleCurrency, 2, 2)
-  
-  if (scanning && newSalePanel === 'products') {
-    return <SaleScanner products={products} disabled={checkout} onSelect={onAddProduct} close={() => setScanning(false)} />
-  }
 
   if (newSalePanel === 'search') {
     return <MobileProductSearch onAddProduct={onAddProduct} />
   }
   
-  return (
+  return <>
     <section class='w-full h-full flex flex-col gap-2' hidden={newSalePanel !== 'products'}>
       <div class='px-2 flex items-center gap-2'>
         <button
@@ -52,15 +48,11 @@ export function MobileListView ({ listedItems, onAddProduct }: Props) {
             Busca por código, nombre, marca...
           </span>
         </button>
-        <Button
-          shape='square'
-          fill='soft'
-          class='shrink-0'
-          title='Escáner / Lens'
-          onClick={() => setScanning(true)}
-        >
-          <Icon class='size-5'><IconScan /></Icon>
-        </Button>
+        <CameraButton
+          modal={MODALS.CAMERA_SALE}
+          class='btn-soft btn-square shrink-0'
+          disabled={checkout}
+        />
       </div>
       <div class='w-full h-full overflow-y-auto px-2 pt-2'>
         <div class='h-full min-h-fit w-full flex flex-col gap-2'>
@@ -85,5 +77,10 @@ export function MobileListView ({ listedItems, onAddProduct }: Props) {
         </div>
       </div>
     </section>
-  )
+    <SaleScanner
+      products={products}
+      disabled={checkout}
+      onSelect={onAddProduct}
+    />
+  </>
 }

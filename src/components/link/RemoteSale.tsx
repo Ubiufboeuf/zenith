@@ -9,13 +9,31 @@ import { RemoteAssistant } from './remote/RemoteAssistant'
 
 export function RemoteSale ({ disconnect }: { disconnect: ComponentChildren }) {
   const controller = useRemoteSale()
-  const { pending, scanning, sale, mode, enter, chooseProduct, cancelChoice } = controller
-  const choice = pending && <ScanChoice {...pending} cancel={cancelChoice} choose={chooseProduct} />
+  const { pending, sale, mode, enter, chooseProduct, cancelChoice } = controller
 
-  if (scanning && sale && !sale.paused) return <>{choice}<RemoteScanner controller={controller} sale={sale} /></>
-  if (mode === 'mirror' && sale) return <SaleMirror sale={sale} close={() => enter('hub')} />
-  if (!sale || mode === 'hub') return <RemoteHub controller={controller} disconnect={disconnect} />
-  if (mode === 'products') return <>{choice}<RemoteProducts controller={controller} sale={sale} /></>
+  return (
+    <>
+      { !sale || mode === 'hub' ? (
+        <RemoteHub controller={controller} disconnect={disconnect} />
+      ) : mode === 'mirror' ? (
+        <SaleMirror sale={sale} close={() => enter('hub')} />
+      ) : mode === 'products' ? (
+        <RemoteProducts controller={controller} sale={sale} />
+      ) : (
+        <RemoteAssistant controller={controller} sale={sale} />
+      ) }
 
-  return <>{choice}<RemoteAssistant controller={controller} sale={sale} /></>
+      { sale && !sale.paused && (
+        <RemoteScanner controller={controller} sale={sale} />
+      ) }
+
+      { pending && sale && !sale.paused && (
+        <ScanChoice
+          {...pending}
+          cancel={cancelChoice}
+          choose={chooseProduct}
+        />
+      ) }
+    </>
+  )
 }

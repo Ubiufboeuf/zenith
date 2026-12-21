@@ -1,15 +1,15 @@
 import { ProductsTable } from './ProductsTable'
-import { BarcodeScanner } from '../ui/BarcodeScanner'
 import { SearchSection } from '../ui/search/toolbar/SearchSection'
-import { MODALS } from '@/stores/modalStore'
+import { closeModal, MODALS } from '@/stores/modalStore'
 import { FilterProductsModal } from './FilterProductsModal'
 import { NewProduct } from './NewProduct'
 
 import { useProductsView, type ProductsViewProps } from '@/hooks/products/useProductsView'
+import { CameraModal } from '../ui/camera/CameraModal'
 
 export function ProductsView (props: ProductsViewProps = {}) {
   const { onAdd, disabled } = props
-  const { searchQuery, exact, scanning, setScanning, products, loading, error, load, sortedProducts, results, searching, findCode, searchCode, categories, brands, search } = useProductsView(props)
+  const { searchQuery, exact, setScanning, products, loading, error, load, sortedProducts, results, searching, findCode, searchCode, categories, brands, search } = useProductsView(props)
 
   return (
     <>
@@ -22,13 +22,13 @@ export function ProductsView (props: ProductsViewProps = {}) {
             value={searchQuery}
             onSearch={search}
             onScan={() => setScanning(true)}
+            cameraModal={MODALS.CAMERA_PRODUCTS}
             filterModal={MODALS.FILTER_PRODUCTS}
           />
         </div>
         {!onAdd && <NewProduct />}
       </div>
 
-      {scanning && <BarcodeScanner lens={{ products, onAdd, disabled }} onScan={searchCode} onClose={() => setScanning(false)} />}
       { error && <span class='text-sm text-error'>{error}</span> }
 
       <ProductsTable
@@ -39,6 +39,17 @@ export function ProductsView (props: ProductsViewProps = {}) {
         results={exact ? findCode(searchQuery) : results}
         loading={loading}
         searching={searching}
+      />
+
+      <CameraModal
+        modal={MODALS.CAMERA_PRODUCTS}
+        lens={{ products, onAdd, disabled }}
+        onOpen={() => setScanning(true)}
+        onClose={() => setScanning(false)}
+        onScan={code => {
+          searchCode(code)
+          closeModal(MODALS.CAMERA_PRODUCTS)
+        }}
       />
 
       <FilterProductsModal

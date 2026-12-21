@@ -1,4 +1,3 @@
-html:has(.sc-shell[open]) { overflow: hidden }
 .sc-shell {
   /* Paleta del visor: modificá estos valores para integrarlo con el tema de Zenith.
      Las variables base de DaisyUI de abajo solo afectan al diálogo de cámara. */
@@ -48,10 +47,40 @@ html:has(.sc-shell[open]) { overflow: hidden }
 .sc-view {position:relative;isolation:isolate;background:var(--sc-preview);border:1px solid var(--sc-line);border-radius:20px;width:min(100cqh,100cqw);aspect-ratio:1;overflow:hidden}
 .sc-view video {width:100%;height:100%;object-fit:cover;position:absolute;inset:0;cursor:crosshair;touch-action:manipulation}
 .sc-guides {position:absolute;inset:16% 11%;pointer-events:none;color:var(--sc-accent)}
-.sc-guides i {position:absolute;width:11%;aspect-ratio:1;border:3px solid;border-width:3px 0 0 3px;border-radius:14px 0 0 0}
-.sc-guides i:nth-child(2) {right:0;transform:rotate(90deg)}
-.sc-guides i:nth-child(3) {bottom:0;transform:rotate(270deg)}
-.sc-guides i:nth-child(4) {bottom:0;right:0;transform:rotate(180deg)}
+.sc-guides i {
+  position: absolute;
+  width: 11%;
+  aspect-ratio: 1;
+  border: 3px solid;
+}
+
+.sc-guides i:nth-child(1) {
+  top: 0;
+  left: 0;
+  border-width: 3px 0 0 3px;
+  border-radius: 14px 0 0 0;
+}
+
+.sc-guides i:nth-child(2) {
+  top: 0;
+  right: 0;
+  border-width: 3px 3px 0 0;
+  border-radius: 0 14px 0 0;
+}
+
+.sc-guides i:nth-child(3) {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 3px 3px;
+  border-radius: 0 0 0 14px;
+}
+
+.sc-guides i:nth-child(4) {
+  bottom: 0;
+  right: 0;
+  border-width: 0 3px 3px 0;
+  border-radius: 0 0 14px 0;
+}
 .sc-guides span {position:absolute;top:50%;left:0;right:0;height:2px;background:var(--sc-guide)}
 .sc-badge,.sc-swap,.sc-auto {position:absolute;background:var(--sc-overlay);color:white;display:flex;align-items:center;border-radius:20px}
 .sc-badge {top:10px;left:12px;padding:5px 10px;font-size:12px;gap:7px;pointer-events:none}
@@ -81,7 +110,7 @@ html:has(.sc-shell[open]) { overflow: hidden }
 .sc-tools input {opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 .sc-tools .sc-shutter {flex:none;width:58px;height:58px;border-radius:50%;border:2px solid var(--sc-ink);padding:4px}
 .sc-shutter i {display:block;width:100%;height:100%;background:white;border-radius:50%}
-.sc-shell[data-visual=true] .sc-tools :is(label,button:not(.sc-shutter)) {flex-direction:column;font-size:12px;gap:4px}
+.sc-shell[data-mode=lens] .sc-tools :is(label,button:not(.sc-shutter)) {flex-direction:column;font-size:12px;gap:4px}
 .sc-shell[data-photo=true] .sc-board {display:flex;flex-direction:column;align-items:center;padding-bottom:12px}
 .sc-review {width:100%;flex:1;padding:4px}
 .sc-shell[data-photo=true] .sc-panel {flex:none}
