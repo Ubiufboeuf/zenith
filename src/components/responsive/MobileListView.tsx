@@ -1,7 +1,7 @@
 import { getAmountToDisplayFromDefaultCurrency } from '@/lib/currencies'
 import { useMobileStore } from '@/stores/mobileStore'
 import { useNewSaleStore } from '@/stores/newSaleStore'
-import type { ListedItem } from '../sales/new/ListView'
+import type { ListedItem } from '@/types/sales/listedItemTypes'
 import { ProductCard } from '../products/ProductCard'
 import { Button } from '../ui/Button'
 import { MobileProductSearch } from './MobileProductSearch'

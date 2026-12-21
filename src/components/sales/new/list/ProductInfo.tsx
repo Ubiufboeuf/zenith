@@ -1,4 +1,4 @@
-import type { ListedItem } from '../ListView'
+import type { ListedItem } from '@/types/sales/listedItemTypes'
 
 export function ProductInfo ({ product: { title, subtitle, codes } }: ListedItem) {
   const mainCode = codes.find((c) => c?.isMain)?.code

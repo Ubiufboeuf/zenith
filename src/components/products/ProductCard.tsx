@@ -1,6 +1,6 @@
 import { LineTotal } from '../sales/new/list/LineTotal'
 import { Quantity } from '../sales/new/list/Quantity'
-import type { ListedItem } from '../sales/new/ListView'
+import type { ListedItem } from '@/types/sales/listedItemTypes'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { IconDots } from '../ui/Icons'

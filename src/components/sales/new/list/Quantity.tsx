@@ -1,5 +1,5 @@
 import { useNewSaleStore } from '@/stores/newSaleStore'
-import type { ListedItem } from '../ListView'
+import type { ListedItem } from '@/types/sales/listedItemTypes'
 import type { TargetedInputEvent } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 

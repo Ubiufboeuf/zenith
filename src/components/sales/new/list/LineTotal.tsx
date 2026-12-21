@@ -1,5 +1,5 @@
 import { useNewSaleStore } from '@/stores/newSaleStore'
-import type { ListedItem } from '../ListView'
+import type { ListedItem } from '@/types/sales/listedItemTypes'
 import { calculateLineNet } from '@/lib/sales/newSaleUtils'
 import { formatCurrency } from '@/utils/currencies'
 

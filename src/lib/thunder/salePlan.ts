@@ -1,5 +1,5 @@
 import { calc } from '@mangufaf/zalk'
-import type { ListedItem } from '@/components/sales/new/ListView'
+import type { ListedItem } from '@/types/sales/listedItemTypes'
 import { convertToCurrency } from '@/lib/currencies'
 import { applySalePrices, previewSalePrices } from '@/lib/sales/priceFormula'
 import { applyLineFormula, previewLineFormula } from '@/lib/sales/lineFormula'

@@ -1,65 +1,15 @@
 import { ProductsTable } from './ProductsTable'
-import { structureProductByApiProduct } from '@/lib/api'
 import { BarcodeScanner } from '../ui/BarcodeScanner'
-import { link } from '@/models/link'
-import { useEffect, useMemo, useState } from 'preact/hooks'
-import { useFilteredList } from '@/hooks/useFilteredList'
 import { SearchSection } from '../ui/search/toolbar/SearchSection'
-import { useCatalogSearch } from '@/hooks/useCatalogSearch'
 import { MODALS } from '@/stores/modalStore'
 import { FilterProductsModal } from './FilterProductsModal'
 import { NewProduct } from './NewProduct'
 
-interface Props {
-  onAdd?: (code: string, productId: string) => void
-  disabled?: boolean
-}
+import { useProductsView, type ProductsViewProps } from '@/hooks/products/useProductsView'
 
-export function ProductsView ({ onAdd, disabled }: Props = {}) {
-  const [searchQuery, setSearchQuery] = useState('')
-  const [exact, setExact] = useState(false)
-  const [scanning, setScanning] = useState(false)
-
-  const { items: products, unfilteredItems, loading, error, load } = useFilteredList('products', structureProductByApiProduct)
-
-  const { sortedProducts, results, searching } = useCatalogSearch(products, exact ? '' : searchQuery)
-  const findCode = (code: string) => sortedProducts.filter(product => product.codes.some(entry => entry?.code === code))
-
-  function searchCode (code: string) {
-    setScanning(false)
-    setSearchQuery(code.trim())
-    setExact(!!code.trim())
-  }
-
-  useEffect(() => {
-    if (onAdd) return
-    return link.handleActions(request => {
-      if (request.event !== 'catalog:scan') throw new Error('Solo se puede buscar en Productos.')
-      if (loading) throw new Error('Cargando productos. Volvé a escanear.')
-      if (error) throw new Error(error)
-      const { code } = request.data
-      if (scanning) throw new Error('El anfitrión está usando su cámara.')
-      searchCode(code)
-      const matches = findCode(code)
-      if (!matches.length) {
-        const hidden = unfilteredItems.some(p => p.codes.some(entry => entry?.code === code))
-        throw new Error(hidden ? 'Producto fuera de los filtros actuales.' : 'Sin coincidencias para ' + code)
-      }
-      return (code + ' · ' + matches.map(product => product.title).join(', ')).slice(0, 512)
-    })
-  }, [onAdd, loading, error, scanning, sortedProducts, unfilteredItems])
-
-  const categories = useMemo(() => {
-    return [...new Set(
-      unfilteredItems.map((product) => product.category).filter(Boolean)
-    )].sort()
-  }, [unfilteredItems])
-
-  const brands = useMemo(() => {
-    return [...new Set(
-      unfilteredItems.map((product) => product.brand).filter(Boolean)
-    )].sort()
-  }, [unfilteredItems])
+export function ProductsView (props: ProductsViewProps = {}) {
+  const { onAdd, disabled } = props
+  const { searchQuery, exact, scanning, setScanning, products, loading, error, load, sortedProducts, results, searching, findCode, searchCode, categories, brands, search } = useProductsView(props)
 
   return (
     <>
@@ -70,7 +20,7 @@ export function ProductsView ({ onAdd, disabled }: Props = {}) {
             class='[&_.input]:h-10!'
             placeholder='Busca por título, categoría, código...'
             value={searchQuery}
-            onSearch={value => { setExact(false); setSearchQuery(value) }}
+            onSearch={search}
             onScan={() => setScanning(true)}
             filterModal={MODALS.FILTER_PRODUCTS}
           />

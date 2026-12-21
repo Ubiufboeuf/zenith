@@ -1,4 +1,4 @@
-import type { ListedItem } from '@/components/sales/new/ListView'
+import type { ListedItem } from '@/types/sales/listedItemTypes'
 import type { Payment } from '@/types/sales/saleTypes'
 import { convertToCurrency } from '../currencies'
 import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'

@@ -1,6 +1,6 @@
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import type { TargetedInputEvent } from 'preact'
-import type { ListedItem } from '../ListView'
+import type { ListedItem } from '@/types/sales/listedItemTypes'
 
 export function Discount ({ id, discount }: ListedItem) {
   const updateListedItem = useNewSaleStore((state) => state.updateListedItem)

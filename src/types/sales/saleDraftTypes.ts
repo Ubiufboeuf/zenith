@@ -1,4 +1,4 @@
-import type { ListedItem } from '@/components/sales/new/ListView'
+import type { ListedItem } from '@/types/sales/listedItemTypes'
 import type { Currency, DiscountType } from '@/types/currencyTypes'
 import type { DocumentType, Payment, SaleType } from './saleTypes'
 

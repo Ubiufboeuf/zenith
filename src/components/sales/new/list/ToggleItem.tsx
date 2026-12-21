@@ -1,5 +1,5 @@
 import { useNewSaleStore } from '@/stores/newSaleStore'
-import type { ListedItem } from '../ListView'
+import type { ListedItem } from '@/types/sales/listedItemTypes'
 
 export function ToggleItem ({ id }: ListedItem) {
   const enabled = useNewSaleStore((state) => state.getListedItem(id)?.enabled ?? false)

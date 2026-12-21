@@ -1,4 +1,4 @@
-import type { ActiveAction, ProcessState } from '../FilterProductsModal'
+import type { ActiveAction, ProcessState } from '@/types/filterActionTypes'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'

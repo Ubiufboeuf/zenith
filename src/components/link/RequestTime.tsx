@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks'
 
-export const requestDuration = 25000
+import { requestDuration } from '@/constants/linkConstants'
+
+export { requestDuration } from '@/constants/linkConstants'
 
 export function RequestTime ({ deadline }: { deadline: number }) {
   const [now, setNow] = useState(Date.now())

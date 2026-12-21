@@ -1,6 +1,6 @@
 import { Select, type SelectOption } from '@/components/ui/Select'
 import { useNewSaleStore } from '@/stores/newSaleStore'
-import type { ListedItem } from '../ListView'
+import type { ListedItem } from '@/types/sales/listedItemTypes'
 
 const ivaOptions: SelectOption[] = [
   { id: '0', label: '0%' },

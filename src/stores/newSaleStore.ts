@@ -1,5 +1,5 @@
 import { v4 } from 'uuid'
-import type { ListedItem } from '@/components/sales/new/ListView'
+import type { ListedItem } from '@/types/sales/listedItemTypes'
 import { DEFAULT_CURRENCY, DEFAULT_DISCOUNT_TYPE } from '@/constants/currencyConstants'
 import { DOCUMENT_TYPE, SALE_TYPE } from '@/constants/saleConstants'
 import type { Currency, DiscountType } from '@/types/currencyTypes'

@@ -2,27 +2,14 @@ import { Icon } from '@/components/ui/Icon'
 import { IconDollar } from '@/components/ui/Icons'
 import { NumberInput } from '@/components/ui/input/NumberInput'
 import { Select } from '@/components/ui/Select'
-import { CURRENCIES, DEFAULT_CURRENCY } from '@/constants/currencyConstants'
+import { CURRENCIES } from '@/constants/currencyConstants'
 import type { Currency } from '@/types/currencyTypes'
 
-export interface RangeDraft {
-  min: string
-  max: string
-}
+import type { RangeDraft, PriceDraft } from '@/lib/filters/productFilterDraft'
 
-export interface PriceDraft extends RangeDraft {
-  currency: Currency
-  currencies: Currency[]
-}
+export type { RangeDraft, PriceDraft } from '@/lib/filters/productFilterDraft'
+export { getInitialPrice } from '@/lib/filters/productFilterDraft'
 
-export function getInitialPrice (): PriceDraft {
-  return {
-    min: '',
-    max: '',
-    currency: DEFAULT_CURRENCY,
-    currencies: [...CURRENCIES]
-  }
-}
 
 interface RangeInputsProps {
   value: RangeDraft

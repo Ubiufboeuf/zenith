@@ -1,7 +1,7 @@
 import { Select } from '@/components/ui/Select'
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import { useEffect } from 'preact/hooks'
-import type { ListedItem } from '../ListView'
+import type { ListedItem } from '@/types/sales/listedItemTypes'
 import { calculateSaleSummary } from '@/lib/sales/newSaleUtils'
 import { convertToCurrency, getAmountToDisplayFromDefaultCurrency } from '@/lib/currencies'
 import type { TargetedInputEvent } from 'preact'
