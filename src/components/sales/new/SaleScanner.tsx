@@ -1,3 +1,5 @@
+import { ScanActions } from '../../ui/ScannerControls'
+import { getAmountToDisplayFromDefaultCurrency } from '@/lib/currencies'
 import { useState } from 'preact/hooks'
 import type { ProductWithCodes } from '@/types/products/productTypes'
 import { scanMatches } from '@/lib/sales/scanMatches'
@@ -17,6 +19,8 @@ export function SaleScanner ({ products, disabled, onSelect, close }: {
   const [pending, setPending] = useState('')
   const [paused, setPaused] = useState(false)
   const [last, setLast] = useState<{ id: string, draft: string | null, before: Lines, after: Lines }>()
+  const total = useNewSaleStore(s => s.total)
+  const currency = useNewSaleStore(s => s.currency)
   const lines = useNewSaleStore(s => s.listedItems)
   const draft = useNewSaleStore(s => s.draftId)
   const current = last && last.draft === draft && last.after === lines ? last : undefined
@@ -53,14 +57,10 @@ export function SaleScanner ({ products, disabled, onSelect, close }: {
         setFeedback('')
         setPending(code.trim())
       }}>
-      <div class='grid gap-2'>
-        <strong class='text-sm'>{paused ? 'En pausa' : feedback}</strong>
-        <div class='flex flex-wrap gap-2 justify-center'>
-          <button type='button' class='btn btn-sm' onClick={() => setPaused(!paused)}>{paused ? 'Continuar' : 'Pausar'}</button>
-          <button type='button' class='btn btn-sm' disabled={!current || paused || disabled} onClick={() => current && add(current.id)}>+1</button>
-          <button type='button' class='btn btn-sm' disabled={!current || disabled} onClick={undo}>Deshacer</button>
-        </div>
-      </div>
+      <ScanActions sale paused={paused} toggle={() => setPaused(!paused)}
+        message={feedback || 'Nueva venta'} total={getAmountToDisplayFromDefaultCurrency(total, currency, 2, 2)}
+        error={feedback.startsWith('No se')} repeat={current && !disabled ? () => add(current.id) : undefined}
+        undo={current && !disabled ? undo : undefined} />
     </BarcodeScanner>
   </>
 }

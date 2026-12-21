@@ -1,3 +1,4 @@
+import { ScanActions } from '../ui/ScannerControls'
 import { ScanChoice } from '../sales/new/ScanChoice'
 import type { ScanMatch } from '@/lib/sales/scanMatches'
 import { CodeDestination, type Destination } from '../products/new/CodeDestination'
@@ -96,10 +97,8 @@ function ProductScanner ({ editor }: { editor?: string }) {
   </>
 
   return <>{choice}<BarcodeScanner continuous lens={editor ? undefined : { onAdd: code => { void scan(code) }, label: 'Buscar' }} blocked={paused || busy || !!pendingCode} onScan={scan} onClose={() => { setPaused(false); setOpen(false) }}>
-    <div class='flex flex-col gap-3'>
-      {busy || error || message ? feedback : <span>{editor ? 'Nuevo producto' : 'Buscar en Productos'}</span>}
-      <Button size='sm' onClick={() => setPaused(!paused)}>{paused ? 'Continuar' : 'Pausar'}</Button>
-    </div>
+    <ScanActions paused={paused} toggle={() => setPaused(!paused)} error={!!error}
+      message={busy ? 'Confirmando…' : error || message || (editor ? 'Nuevo producto' : 'Buscar en Productos')} />
   </BarcodeScanner></>
 }
 
@@ -258,15 +257,10 @@ export function RemoteSale ({ disconnect }: { disconnect: import('preact').Compo
 
   if (scanning && sale && !sale.paused) return <>{choice}<BarcodeScanner continuous lens={{ onAdd: (code, id) => { void run('scan', code, id) } }} blocked={busy || paused || !!pending}
     onScan={value => { if (!paused) void run('scan', value) }} onClose={() => setScanning(false)}>
-    <div class='flex flex-col gap-3'>
-      <div class='flex justify-between items-center'><span>{count} {count === 1 ? 'lectura' : 'lecturas'}</span><strong>{formatCurrency(sale.total, sale.currency)}</strong></div>
-      <strong class={error ? 'text-error' : 'text-accent'}>{paused ? 'En pausa' : busy ? 'Confirmando…' : error || message || ' '}</strong>
-      <div class='flex flex-wrap justify-center gap-2'>
-        <Button size='sm' onClick={() => setPaused(!paused)}>{paused ? 'Continuar' : 'Pausar'}</Button>
-        <Button size='sm' disabled={!last || busy || paused} onClick={() => last && run('scan', last.code, last.productId)}>+1</Button>
-        <Button size='sm' disabled={!sale.undo || busy} onClick={() => run('undo')}>Deshacer</Button>
-      </div>
-    </div>
+    <ScanActions sale paused={paused} toggle={() => setPaused(!paused)} total={formatCurrency(sale.total, sale.currency)}
+      message={busy ? 'Confirmando…' : error || message || (count + (count === 1 ? ' lectura' : ' lecturas'))} error={!!error}
+      repeat={last && !busy ? () => run('scan', last.code, last.productId) : undefined}
+      undo={sale.undo && !busy ? () => run('undo') : undefined} />
   </BarcodeScanner></>
 
   if (mode === 'mirror' && sale) return <SaleMirror sale={sale} close={() => enter('hub')} />

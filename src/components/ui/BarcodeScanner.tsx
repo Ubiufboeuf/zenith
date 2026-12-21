@@ -4,9 +4,8 @@ const ProductLens = lazy(async () => ({ default: (await import('../products/Prod
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { cameraPoint, focusCamera, localContrast } from '@/lib/cameraFocus'
-import { Button } from '@/components/ui/Button'
-import { Icon } from '@/components/ui/Icon'
-import { IconArrowLeft, IconReload } from '@/components/ui/Icons'
+import { Glyph } from './ScannerControls'
+import './Scanner.css'
 import type { IScannerControls } from '@zxing/browser'
 
 interface Props {
@@ -23,6 +22,8 @@ type ScannerStatus = 'loading' | 'scanning' | 'detected' | 'error'
 
 export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked, lens, children }: Props) {
   const [visual, setVisual] = useState(false)
+  const [front, setFront] = useState(false)
+  const [multiple, setMultiple] = useState(false)
   const [paused, setPaused] = useState(false)
   const inactive = blocked || (visual && (paused || lens?.disabled))
   const [photo, setPhoto] = useState<Blob | HTMLCanvasElement>()
@@ -160,6 +161,7 @@ export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked
 
     async function start () {
       setFocus(undefined)
+      setTorch(false)
       setManual(false)
       setStatus('loading')
       setError('')
@@ -176,7 +178,7 @@ export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked
         stream = await navigator.mediaDevices.getUserMedia({
           audio: false,
           video: {
-            facingMode: { ideal: 'environment' },
+            facingMode: { ideal: front ? 'user' : 'environment' },
             width: { ideal: 1280 },
             height: { ideal: 720 }
           }
@@ -187,6 +189,9 @@ export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked
           return
         }
 
+        void navigator.mediaDevices.enumerateDevices?.().then(devices => {
+          if (!disposed) setMultiple(devices.filter(device => device.kind === 'videoinput').length > 1)
+        }).catch(() => {})
         const track = stream.getVideoTracks()[0]
         setTorch(!!(track?.getCapabilities?.() as { torch?: boolean })?.torch)
         setLit(false)
@@ -258,7 +263,7 @@ export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked
       disposed = true
       stop()
     }
-  }, [attempt, continuous, visual, photo, reading, fileCode])
+  }, [attempt, continuous, visual, photo, reading, fileCode, front])
 
   const live = status === 'scanning' && !reading && !document.hidden
   const stopLens = () => {
@@ -271,141 +276,97 @@ export function BarcodeScanner ({ onScan, onClose, feedback, continuous, blocked
     input.value = ''
     if (file) void nativePhoto(file)
   }
+  function restart () {
+    setFileCode(false)
+    setFileMessage('')
+    setFocusLimited(false)
+    setPhoto(undefined)
+    setStatus('loading')
+    setAttempt(n => n + 1)
+  }
+
+  const stopped = status === 'detected' || status === 'error'
+  const hint = visual ? 'Centrá el producto en el recuadro' : 'Alineá el código dentro del marco'
   return createPortal(
-    <dialog ref={shell} class='fixed inset-0 m-0 max-h-none max-w-none w-dvw h-dvh open:flex flex-col bg-base-200 text-base-content' onCancel={onClose}
+    <dialog ref={shell} aria-label='Cámara de Zenith' class='sc-shell' data-visual={visual} data-photo={!!photo} onCancel={onClose}
       onKeyDown={e => e.stopPropagation()} onKeyUp={e => e.stopPropagation()}
       onDragOver={e => e.preventDefault()} onDrop={e => {
         e.preventDefault()
         if (!photo && e.dataTransfer?.files[0]) void nativePhoto(e.dataTransfer.files[0])
       }}>
-      <header class='h-16 shrink-0 flex items-center gap-2 px-2 border-b border-base-content/20 bg-base-100'>
-        <Button
-          fill='ghost'
-          shape='square'
-          title='Volver'
-          onClick={onClose}
-        >
-          <Icon><IconArrowLeft /></Icon>
-        </Button>
-
-        {lens ? <div class='join' role='group' aria-label='Modo de cámara'>
+      <header class='sc-head'>
+        <button type='button' title='Volver' aria-label='Volver' onClick={photo ? restart : onClose}><Glyph name='back' /></button>
+        {lens ? <div class='sc-modes' role='group' aria-label='Modo de cámara'>
           {['Escáner', 'Lens'].map((name, i) => <button type='button' key={name} disabled={reading || adjusting} aria-pressed={visual === !!i}
-            class={'join-item btn btn-sm ' + (visual === !!i ? 'btn-primary' : 'btn-soft')}
-            onClick={() => { if (visual !== !!i) { setPhoto(undefined); setFileCode(false); setPaused(false); setStatus('loading'); setVisual(!!i); setTorch(false); setFileMessage('') } }}>{name}</button>)}
-        </div> : !continuous && <h1 class='text-lg font-semibold'>Escanear código</h1>}
-        {!photo && torch && <button disabled={adjusting} class='btn btn-sm ml-auto' onClick={async () => {
-          const stream = videoRef.current?.srcObject as MediaStream
-          try {
-            const track = stream.getVideoTracks()[0]
-            const previous = track.getConstraints().advanced?.[0]
-            await track.applyConstraints({ advanced: [{ ...previous, torch: !lit } as MediaTrackConstraintSet] })
-            setLit(!lit)
-          } catch { setTorch(false) }
-        }}>{lit ? 'Apagar' : 'Linterna'}</button>}
+            onClick={() => { if (visual !== !!i) { setPaused(false); setVisual(!!i); restart() } }}>
+            <Glyph name={i ? 'lens' : 'scan'} />{name}
+          </button>)}
+        </div> : <h1>Escanear código</h1>}
+        <div class='sc-head-end'>
+          {photo && <button type='button' aria-label='Cerrar' onClick={onClose}><Glyph name='close' /></button>}
+          {!photo && torch && live && <button type='button' title='Linterna' aria-label='Linterna' aria-pressed={lit} disabled={adjusting} onClick={async () => {
+            const stream = videoRef.current?.srcObject as MediaStream
+            try {
+              const track = stream.getVideoTracks()[0]
+              const previous = track.getConstraints().advanced?.[0]
+              await track.applyConstraints({ advanced: [{ ...previous, torch: !lit } as MediaTrackConstraintSet] })
+              setLit(!lit)
+            } catch { setTorch(false) }
+          }}><Glyph name='light' /></button>}
+        </div>
       </header>
-
-      <div class='flex-1 min-h-0 overflow-y-auto flex flex-col p-3'>
-        {photo && lens ? <Suspense fallback={<span class='loading loading-spinner m-auto' />}>
-          <ProductLens {...lens} photo={photo} retry={() => setPhoto(undefined)} close={stopLens} disabled={inactive || lens.disabled} />
-        </Suspense> : <div class={`w-full max-w-md mx-auto my-auto flex flex-col gap-4 ${continuous && live ? 'sm:landscape:max-w-4xl sm:landscape:flex-row sm:landscape:items-center' : ''}`}>
-          {/* Camera */}
-          <div class={`relative w-full aspect-square shrink-0 overflow-hidden rounded-lg border border-base-content/20 bg-black
-            ${continuous && live ? 'sm:landscape:w-[min(50%,100dvh-6rem)]' : 'mx-auto max-w-[max(12rem,100dvh-13rem)]'}`}>
-            <video
-              ref={videoRef}
-              muted
-              playsInline
-              autoPlay
-              onClick={focusAt}
-              class='absolute inset-0 size-full object-cover cursor-crosshair touch-manipulation'
-            />
-
-            {/* Scanner overlay */}
-            {status === 'scanning' && (
-              <div class='absolute inset-0 pointer-events-none'>
-                {focus && <span class='absolute z-10 size-14 -translate-x-1/2 -translate-y-1/2 rounded-md border-2 border-yellow-300'
-                  style={{ left: focus.x, top: focus.y }} />}
-                {!visual && <div class='absolute inset-[12%] rounded-xl border-2 border-white/70'>
-                  <div class='absolute top-1/2 inset-x-3 h-px -translate-y-1/2 bg-red-400/80' />
-                </div>}
-              </div>
-            )}
-
-            {/* Loading */}
-            {status === 'loading' && (
-              <div class='absolute inset-0 flex items-center justify-center text-white'>
-                <span class='loading loading-spinner' />
-              </div>
-            )}
+      <div class='sc-board'>
+        {photo && lens ? <div class='sc-review'>
+          <Suspense fallback={<span role='status'>Abriendo imagen…</span>}>
+            <ProductLens {...lens} photo={photo} retry={restart} close={stopLens} disabled={inactive || lens.disabled} />
+          </Suspense>
+        </div> : <div class='sc-stage'>
+          <div class='sc-view'>
+            <video ref={videoRef} muted playsInline autoPlay onClick={focusAt} aria-label='Vista previa de la cámara' />
+            {live && <>
+              <div class='sc-guides'><i /><i /><i /><i />{!visual && <span />}</div>
+              <div class='sc-badge' data-blocked={!!inactive}>{adjusting ? 'Enfocando…' : inactive ? 'En espera' : visual ? 'Lens en vivo' : 'Escaneando'}</div>
+              {multiple && <button type='button' class='sc-swap' title='Cambiar cámara' aria-label='Cambiar cámara' disabled={adjusting}
+                onClick={() => { setFront(v => !v); restart() }}><Glyph name='swap' /></button>}
+              {focus && <span class='sc-focus' style={{ left: focus.x, top: focus.y }} />}
+              {manual && !adjusting && <button type='button' class='sc-auto' onClick={restart}>Enfoque automático</button>}
+            </>}
+            {!live && <div class='sc-empty' role='status'>
+              <Glyph name={status === 'detected' ? 'scan' : 'camera'} />
+              {reading ? 'Leyendo código…' : status === 'loading' ? 'Iniciando cámara…' : <>
+                <b>{status === 'error' ? 'Cámara no disponible' : code}</b>
+                <span>{status === 'error' ? error : feedback || 'Código detectado'}</span>
+                {stopped && <button type='button' onClick={restart}><Glyph name='retry' />{status === 'error' ? 'Reintentar' : 'Escanear otro código'}</button>}
+              </>}
+            </div>}
           </div>
-
-          {/* Feedback */}
-          <div class='flex-1 min-w-0 px-2 text-center wrap-anywhere' role='status'>
-            {status === 'loading' && (
-              <span class='text-base-content/60'>
-                Iniciando cámara...
-              </span>
-            )}
-
-            {adjusting && <p class='text-sm'>Ajustando enfoque…</p>}
-            {manual && live && !adjusting && <button type='button' class='btn btn-sm' onClick={() => setAttempt(n => n + 1)}>Volver al enfoque automático</button>}
-            {fileMessage && <p class='text-sm'>{fileMessage}</p>}
-            {visual && live && lens && videoRef.current && <Suspense fallback={<span class='loading loading-spinner' />}>
+        </div>}
+        <div class='sc-panel'>
+          {!photo && <div class='sc-info'>
+            <div class='sc-intro'>
+              <b>{live ? hint : 'También podés usar una foto'}</b>
+              <span>{visual ? 'Lens envía imágenes a Aegis mientras está activo.' : 'Códigos de barras y QR · Lectura local'}</span>
+            </div>
+            {fileMessage && !reading && <p class='sc-warning' role='alert'>{fileMessage}</p>}
+            {visual && live && lens && videoRef.current && <Suspense fallback={<span>Iniciando Lens…</span>}>
               <ProductLens {...lens} video={videoRef.current} close={stopLens} retry={capture} disabled={inactive || adjusting || lens.disabled} />
             </Suspense>}
-
-            {status === 'error' && (
-              <span class='text-error text-sm'>{error}</span>
-            )}
-
-            {status === 'detected' && (
-              <div class='flex flex-col gap-1'>
-                <strong class='wrap-anywhere'>{code}</strong>
-
-                <span class={`text-sm ${feedback ? 'text-error' : 'text-base-content/60'}`}>
-                  {feedback ?? 'Código detectado'}
-                </span>
-              </div>
-            )}
-          </div>
-        </div>}
-      </div>
-
-      {continuous && children && <div class='shrink-0 text-center px-3 py-2 border-t border-base-content/15'>{children}</div>}
-      {!photo && <footer class='shrink-0 grid gap-2 p-2 bg-base-100 border-t border-base-content/20'>
-        {visual && <div class='flex items-center gap-2 justify-center'>
-          {!continuous && <button type='button' class='btn btn-sm' onClick={() => setPaused(!paused)}>{paused ? 'Continuar' : 'Pausar'}</button>}
-          <span class='text-xs opacity-75'>{inactive ? 'Análisis en pausa' : 'Lens envía imágenes a Aegis en vivo'}</span>
-        </div>}
-        <div class='flex gap-2 flex-wrap'>
-          {visual && live && <button type='button' class='btn btn-sm btn-primary flex-1' disabled={inactive || adjusting} onClick={capture}>Tomar foto</button>}
-          <label class='btn btn-soft btn-sm relative overflow-hidden flex-1' title='Usar cámara del celular'>
-            {focusLimited ? 'Enfocar con cámara' : 'Cámara del celular'}
-            <input class='absolute inset-0 opacity-0' type='file' accept='image/*' capture='environment'
-              aria-label='Usar cámara del celular' disabled={inactive || reading} onChange={selectFile} />
-          </label>
-          <label class='btn btn-soft btn-sm flex-1 relative overflow-hidden'>Galería
-            <input class='absolute inset-0 opacity-0 cursor-pointer' type='file' accept='image/*'
-              aria-label='Elegir foto' disabled={inactive || reading} onChange={selectFile} />
-          </label>
+          </div>}
+          {continuous && children}
+          {!photo && <div class='sc-tools'>
+            {visual && !continuous && live && <button type='button' onClick={() => setPaused(!paused)}>
+              <Glyph name={paused ? 'play' : 'pause'} />{paused ? 'Continuar' : 'Pausar'}</button>}
+            <label title='Usar cámara del celular' data-off={!!inactive || reading}>
+              <Glyph name='camera' />{focusLimited ? 'Cámara nativa' : 'Cámara'}
+              <input type='file' accept='image/*' capture='environment' aria-label='Usar cámara del celular' disabled={inactive || reading} onChange={selectFile} />
+            </label>
+            {visual && live && <button type='button' class='sc-shutter' aria-label='Tomar foto' title='Tomar foto' disabled={inactive || adjusting} onClick={capture}><i /></button>}
+            <label data-off={!!inactive || reading}><Glyph name='gallery' />Galería
+              <input type='file' accept='image/*' aria-label='Elegir foto' disabled={inactive || reading} onChange={selectFile} />
+            </label>
+          </div>}
         </div>
-      </footer>}
-      {!visual && !live && !reading && <footer class='shrink-0 p-2 pb-4 border-t border-base-content/20 flex flex-col gap-2'>
-        {(status === 'detected' || status === 'error') && (
-          <Button
-            color='primary'
-            class='w-full'
-            onClick={() => { setFileCode(false); setAttempt(value => value + 1) }}
-          >
-            <Icon class='size-4'><IconReload /></Icon>
-            Escanear otro código
-          </Button>
-        )}
-
-        <Button fill='soft' class='w-full' onClick={onClose}>
-          Volver
-        </Button>
-      </footer>}
+      </div>
     </dialog>, document.body
   )
 }
