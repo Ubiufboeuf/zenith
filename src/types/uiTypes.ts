@@ -1,8 +1,7 @@
-import type { CSSProperties } from 'preact'
-import type { ReactNode } from 'preact/compat'
+import type { ComponentChildren, CSSProperties } from 'preact'
 
 export interface UIProps {
-  children?: ReactNode
+  children?: ComponentChildren
   id?: string
   name?: string
   title?: string

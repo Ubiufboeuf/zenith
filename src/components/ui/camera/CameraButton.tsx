@@ -1,6 +1,7 @@
 import { openModal } from '@/stores/modalStore'
 import { Icon } from '../Icon'
 import { IconCamera } from '../Icons'
+import { Button } from '../Button'
 
 interface CameraButtonProps {
   modal: string
@@ -19,12 +20,12 @@ export function CameraButton ({ modal, label, title = 'Cámara', class: classNam
   }
 
   return (
-    <button
-      type='button'
-      class={`btn ${className}`}
+    <Button
+      class={className}
       title={title}
       aria-label={label || title}
       aria-haspopup='dialog'
+      shape={label ? undefined : 'square'}
       disabled={disabled}
       onClick={open}
     >
@@ -33,6 +34,6 @@ export function CameraButton ({ modal, label, title = 'Cámara', class: classNam
       </Icon>
 
       {label}
-    </button>
+    </Button>
   )
 }
