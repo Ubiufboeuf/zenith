@@ -1,3 +1,5 @@
+import { useSettings } from '@/stores/settingsStore'
+import { selectedPack } from '@/lib/products/packages'
 import { v4 } from 'uuid'
 import type { SalePayload } from '@/types/sales/saleTypes'
 import { createSale, SaleRejectedError, SaleResultUnknownError } from '../api'
@@ -75,7 +77,9 @@ export function buildSalePayload (draft: SaleDraftData): SalePayload {
     throw new Error('Pagos insuficientes para completar la venta')
   }
 
+  const { packages, packageAutoOpen } = useSettings.getState()
   const payload: SalePayload = {
+    ...(!packages || !packageAutoOpen ? { autoOpenBoxes: false } : {}),
     documentType,
     saleType,
     currency,
@@ -105,6 +109,7 @@ export function buildSalePayload (draft: SaleDraftData): SalePayload {
       .map((item) => ({
         productId: item.product.id,
         quantity: item.quantity,
+        ...(item.pack ? { pack: selectedPack(item.quantity, item.pack) } : {}),
         unitPriceAtMoment: Math.round(Number(item.unitPriceAtMoment)),
         ivaRate: item.ivaRate,
         discount: item.discount,

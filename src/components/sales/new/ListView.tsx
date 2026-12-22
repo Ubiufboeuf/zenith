@@ -1,3 +1,4 @@
+import { usePackageFeed } from '@/stores/packagesStore'
 import { SaleScanner } from './SaleScanner'
 import { MODALS } from '@/stores/modalStore'
 import { Button } from '@/components/ui/Button'
@@ -14,6 +15,7 @@ import { CameraButton } from '@/components/ui/camera/CameraButton'
 export type { ListedItem } from '@/types/sales/listedItemTypes'
 
 export function ListView () {
+  usePackageFeed()
   const controller = useSaleList()
   const { products, checkout, listedItems, page, setPage, searching, pagination, isMobile, whenToFocus, handleAddProduct } = controller
 

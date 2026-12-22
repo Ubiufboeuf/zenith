@@ -72,6 +72,7 @@ export interface SaleFull extends Sale {
 }
 
 export interface SalePayload {
+  autoOpenBoxes?: boolean
   documentType: DocumentType
   saleType: SaleType
   currency: Currency
@@ -93,6 +94,7 @@ export interface SalePayload {
   
   details: (
     Omit<SaleDetail, 'id' | 'saleId' | 'snapshot'> & {
+      pack?: { count: number, size: number }
       snapshot: string
       discountType: '%'
     }

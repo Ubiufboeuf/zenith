@@ -1,3 +1,4 @@
+import { PackageStock } from '@/components/packages/PackageStock'
 import { useRef, useLayoutEffect } from 'preact/hooks'
 import type { SaleListController } from '@/hooks/sales/useSaleList'
 import { SearchBar } from '@/components/ui/search/simple/SearchBar'
@@ -55,7 +56,7 @@ export function SaleCatalogSearch ({ controller }: { controller: SaleListControl
                 </span>
               </div>
               <div class='ml-auto flex items-center gap-4'>
-                <span class='text-base-content/70'>{stock}</span>
+                <span class='text-base-content/70'> <PackageStock id={id} stock={stock} /></span>
                 <strong class='text-base-content font-semibold'>{formatCurrency(salePrice, saleCurrency)}</strong>
               </div>
               <Icon class='size-5 text-base-content opacity-70'>

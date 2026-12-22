@@ -1,3 +1,4 @@
+ import { PackageStock } from '@/components/packages/PackageStock'
 import { useLayoutEffect, useState } from 'preact/hooks'
 import { MobileProductResults } from '../responsive/MobileProductResults'
 import { useMobileStore } from '@/stores/mobileStore'
@@ -73,7 +74,7 @@ const columns: TableColumn<ProductWithCodes>[] = [
     header: 'Stock',
     width: 'minmax(96px, 0.1fr)',
     align: 'center',
-    render: ({ stock }) => <span class='badge badge-soft'>{stock}</span>
+    render: ({ stock, id }) => <span class='badge badge-soft'><PackageStock id={id} stock={stock} /></span>
   }
 ]
 

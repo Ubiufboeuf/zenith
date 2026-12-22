@@ -1,3 +1,4 @@
+import { PackageStock } from '@/components/packages/PackageStock'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import { formatCurrency } from '@/utils/currencies'
 import { Icon } from '../ui/Icon'
@@ -48,7 +49,7 @@ export function MobileProductResults ({ products, query, searching, loading, dis
                 </div>
                 <div class='flex flex-wrap justify-between gap-2 text-sm'>
                   <span class='wrap-anywhere'>{[product.category, product.brand].filter(Boolean).join(' · ')}</span>
-                  <span class={`badge badge-soft ${stock <= 0 ? 'badge-error' : ''}`}>{stock} un</span>
+                  <span class={`badge badge-soft ${stock <= 0 ? 'badge-error' : ''}`}><PackageStock id={id} stock={stock} suffix=' un' /></span>
                 </div>
                 <div class='flex flex-wrap gap-2'>
                   {codes.map(entry => entry && <span key={entry.code} class='text-xs wrap-anywhere' title={entry.isMain ? 'Principal' : 'Secundario'}>
@@ -79,7 +80,7 @@ export function MobileProductResults ({ products, query, searching, loading, dis
                   <Icon class='size-5 shrink-0 text-primary'><IconPlus /></Icon>
                 </div>
                 <div class='flex items-center justify-between gap-2 w-full'>
-                  <span class={`text-sm ${stock <= 0 ? 'text-error' : 'text-base-content/60'} badge badge-soft`}>{stock} un</span>
+                  <span class={`text-sm ${stock <= 0 ? 'text-error' : 'text-base-content/60'} badge badge-soft`}><PackageStock id={id} stock={stock} suffix=' un' /></span>
                   <strong class='font-semibold'>{formatCurrency(salePrice, saleCurrency)}</strong>
                 </div>
               </button>

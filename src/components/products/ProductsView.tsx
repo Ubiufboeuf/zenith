@@ -1,3 +1,4 @@
+import { usePackageFeed } from '@/stores/packagesStore'
 import { ProductsTable } from './ProductsTable'
 import { SearchSection } from '../ui/search/toolbar/SearchSection'
 import { closeModal, MODALS } from '@/stores/modalStore'
@@ -8,6 +9,7 @@ import { useProductsView, type ProductsViewProps } from '@/hooks/products/usePro
 import { CameraModal } from '../ui/camera/CameraModal'
 
 export function ProductsView (props: ProductsViewProps = {}) {
+  usePackageFeed()
   const { onAdd, disabled } = props
   const { searchQuery, exact, setScanning, products, loading, error, load, filterKey, sortedProducts, results, searching, findCode, searchCode, categories, brands, search } = useProductsView(props)
 

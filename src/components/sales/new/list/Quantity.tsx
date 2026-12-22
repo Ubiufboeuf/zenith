@@ -24,7 +24,7 @@ export function Quantity ({ id, quantity }: ListedItem) {
       ? Math.max(0, valueAsNumber)
       : 0
 
-    updateListedItem(id, { quantity: nextQuantity })
+    updateListedItem(id, { quantity: nextQuantity, pack: undefined })
   }
 
   return (

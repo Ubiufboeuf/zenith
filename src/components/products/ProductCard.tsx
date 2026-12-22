@@ -1,3 +1,4 @@
+import { SalePackages } from '../packages/SalePackages'
 import { LineTotal } from '../sales/new/list/LineTotal'
 import { Quantity } from '../sales/new/list/Quantity'
 import type { ListedItem } from '@/types/sales/listedItemTypes'
@@ -30,6 +31,7 @@ export function ProductCard (li: ListedItem) {
         <Quantity {...li} />
         <LineTotal {...li} />
       </div>
+      <SalePackages {...li} />
     </article>
   )
 }

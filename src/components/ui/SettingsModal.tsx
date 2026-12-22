@@ -8,7 +8,7 @@ import { IconCamera, IconCart, IconPackage, IconPrinter, IconSearch, IconTable, 
 const sections = [
   { title: 'Apariencia', icon: IconTable, fields: ['theme', 'density', 'pageSize'] },
   { title: 'Ventas', icon: IconCart, fields: ['currency', 'documentType', 'payment'] },
-  { title: 'Productos', icon: IconPackage, fields: ['thumbnails'] },
+  { title: 'Productos', icon: IconPackage, fields: ['thumbnails', 'packages', 'packageAutoOpen', 'packageDisplay'] },
   { title: 'Cámara', icon: IconCamera, fields: ['camera', 'front', 'continuous'] },
   { title: 'Impresión', icon: IconPrinter, fields: ['roll'] }
 ] as const
@@ -20,6 +20,9 @@ const fields: Record<keyof Settings, [string, string, string[]?]> = {
   currency: ['Moneda', 'Se aplica a la venta nueva y a su primer pago.'],
   documentType: ['Documento inicial', 'Los borradores existentes conservan su documento.', ['Ticket', 'Factura']],
   payment: ['Medio de pago', 'Primer pago de las ventas nuevas.', ['Efectivo', 'Débito', 'Crédito', 'Transferencia']],
+  packages: ['Cajas y unidades', 'Mostrar presentaciones en este equipo. Al ocultarlas, los productos en modo heredado pasan a apertura manual en este equipo.'],
+  packageAutoOpen: ['Abrir cajas automáticamente', 'Abrir las necesarias al vender unidades. Cada producto puede tener su propia regla. El stock negativo siempre está permitido.'],
+  packageDisplay: ['Formato de existencias', 'Cómo mostrar el stock del catálogo.', ['Unidades', 'Cajas y sueltas']],
   thumbnails: ['Miniaturas', 'Mostrar imágenes junto al nombre en el catálogo.'],
   camera: ['Modo inicial', 'Usar Lens cuando la búsqueda visual esté disponible.', ['Códigos', 'Lens']],
   front: ['Cámara frontal', 'Preferir la cámara frontal al abrir el visor.'],
@@ -147,9 +150,9 @@ export function SettingsModal () {
                     <span class='block mt-1 text-xs leading-5 opacity-70'>{description}</span>
                   </span>
                   {typeof value === 'boolean'
-                    ? <input aria-label={label} type='checkbox' class='toggle toggle-primary toggle-sm' checked={value}
+                    ? <input disabled={key === 'packageAutoOpen' && !settings.packages} aria-label={label} type='checkbox' class='toggle toggle-primary toggle-sm' checked={value}
                       onChange={() => save({ ...settings, [key]: !value })} />
-                    : <select aria-label={label} class='select select-sm w-40' value={String(value)}
+                    : <select disabled={key === 'packageDisplay' && !settings.packages} aria-label={label} class='select select-sm w-40' value={String(value)}
                       onChange={event => save({ ...settings, [key]: choices[key][event.currentTarget.selectedIndex] })}>
                       {choices[key].map((option, index) => <option key={String(option)} value={String(option)}>{labels?.[index] ?? String(option)}</option>)}
                     </select>}

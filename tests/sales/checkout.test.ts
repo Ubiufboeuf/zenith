@@ -1,3 +1,4 @@
+import { useSettings, defaults } from '@/stores/settingsStore'
 import { v4 } from 'uuid'
 import 'fake-indexeddb/auto'
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
@@ -382,4 +383,28 @@ describe('Recuperación de ventas pendientes', () => {
 
     expect(fetchMock).not.toHaveBeenCalled()
   })
+})
+
+test('Una venta mixta conserva la cantidad total, las cajas y la política al reintentar', async () => {
+  const item = useNewSaleStore.getState().listedItems[0]
+  useNewSaleStore.setState({
+    listedItems: [{ ...item, quantity: 27, pack: { size: 25, count: 1 } }],
+    payments: [{ id: v4(), paymentMethod: 'CASH', currency: 'UYU', amountPaid: 270000 }]
+  })
+  useSettings.setState({ packageAutoOpen: false })
+  try {
+    const draftId = v4()
+    await checkout(draftId).catch(() => {})
+    const [pending] = await getPendingSales()
+    expect(pending.payload.autoOpenBoxes).toBe(false)
+    expect(pending.payload.details[0]).toMatchObject({ quantity: 27, pack: { count: 1, size: 25 } })
+    useSettings.setState(defaults)
+    mockFetchImplementation(async (_, options) => {
+      expect(options?.body).toBe(JSON.stringify(pending.payload))
+      return Response.json({ success: true, saleId: v4() })
+    })
+    await retryPendingSale(pending.requestId)
+  } finally {
+    useSettings.setState(defaults)
+  }
 })

@@ -11,6 +11,9 @@ export const choices = {
   documentType: ['RECEIPT', 'INVOICE'],
   roll: ['80mm', '58mm'],
   thumbnails: [true, false],
+  packages: [true, false],
+  packageAutoOpen: [true, false],
+  packageDisplay: ['units', 'mixed'],
   camera: ['scanner', 'lens'],
   front: [false, true],
   continuous: [true, false]
@@ -20,6 +23,7 @@ export type Settings = { -readonly [K in keyof typeof choices]: typeof choices[K
 export const defaults: Settings = {
   theme: 'dark', density: 'normal', pageSize: 20,
   currency: 'UYU', payment: 'CASH', documentType: 'RECEIPT', roll: '80mm',
+  packages: true, packageAutoOpen: true, packageDisplay: 'mixed',
   thumbnails: true, camera: 'scanner', front: false, continuous: true
 }
 

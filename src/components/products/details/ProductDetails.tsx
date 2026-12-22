@@ -1,3 +1,4 @@
+import { ProductPackages } from '@/components/packages/ProductPackages'
 import { useProduct } from '@/hooks/products/useProduct'
 import { Icon } from '@/components/ui/Icon'
 import { IconPackage } from '@/components/ui/Icons'
@@ -59,6 +60,7 @@ export function ProductDetails ({ id }: Props) {
 
         <div class='flex flex-col gap-5 min-w-0' aria-busy={loading}>
           <ProductCommercialInfo product={product} />
+          {product && <ProductPackages key={id} id={id} stock={product.stock} />}
           <ProductGeneralInfo product={product} />
           <ProductCodeList product={product} />
         </div>
