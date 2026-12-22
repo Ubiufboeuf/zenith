@@ -1,3 +1,4 @@
+import { useSettings } from '@/stores/settingsStore'
 import type { SaleFull } from '@/types/sales/saleTypes'
 import { createSaleDocument } from './sale'
 
@@ -53,7 +54,7 @@ export async function createDocument ({ type, paper, data }: Options) {
   return { blob: file.blob, download, print }
 }
 
-export function saleDocument (data: SaleFull, roll: '58mm' | '80mm' = '80mm') {
+export function saleDocument (data: SaleFull, roll: '58mm' | '80mm' = useSettings.getState().roll) {
   return data.documentType === 'INVOICE'
     ? createDocument({ type: 'INVOICE', paper: 'A4', data })
     : createDocument({ type: 'RECEIPT', paper: roll, data })

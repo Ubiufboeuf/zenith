@@ -1,3 +1,4 @@
+import { useSettings } from '@/stores/settingsStore'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { cameraPoint, focusCamera, localContrast } from '@/lib/cameraFocus'
 import type { IScannerControls } from '@zxing/browser'
@@ -7,9 +8,9 @@ import { acceptContinuousRead, cameraErrorMessage } from '@/lib/scanner/reading'
 import type { RefObject } from 'preact'
 
 export function useCamera ({ onScan, onClose, continuous, blocked, lens }: CameraProps, dialogRef: RefObject<HTMLDialogElement>) {
-  const [mode, setMode] = useState<CameraMode>('scanner')
+  const [mode, setMode] = useState<CameraMode>(() => lens && !lens.disabled ? useSettings.getState().camera : 'scanner')
   const visual = mode === 'lens'
-  const [front, setFront] = useState(false)
+  const [front, setFront] = useState(() => useSettings.getState().front)
   const [multiple, setMultiple] = useState(false)
   const [paused, setPaused] = useState(false)
   const inactive = blocked || (visual && (paused || lens?.disabled))

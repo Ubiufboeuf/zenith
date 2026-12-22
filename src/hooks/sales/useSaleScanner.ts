@@ -1,3 +1,4 @@
+import { useSettings } from '@/stores/settingsStore'
 import { useState } from 'preact/hooks'
 import type { ProductWithCodes } from '@/types/products/productTypes'
 import { useNewSaleStore } from '@/stores/newSaleStore'
@@ -29,6 +30,7 @@ export function useSaleScanner ({ products, disabled, onSelect }: {
       return false
     }
     const after = useNewSaleStore.getState().listedItems
+    if (!useSettings.getState().continuous) setPaused(true)
     setLast({ id, draft: state.draftId, before: state.listedItems, after })
     setFeedback(product.title + ' · ' + after.find(item => item.productId === id)?.quantity + ' en la venta')
     return true

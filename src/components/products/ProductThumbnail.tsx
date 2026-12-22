@@ -1,3 +1,4 @@
+import { useSettings } from '@/stores/settingsStore'
 import { useState } from 'preact/hooks'
 import { API_URL } from '@/constants/envConstants'
 import { Icon } from '../ui/Icon'
@@ -12,6 +13,9 @@ interface Props {
 export function ProductThumbnail ({ productId, imageId }: Props) {
   const [failedImage, setFailedImage] = useState<string | null>(null)
   const [viewing, setViewing] = useState(false)
+
+  const visible = useSettings(state => state.thumbnails)
+  if (!visible) return null
 
   const imageUrl = `${API_URL}/products/${productId}/images/${imageId}`
 

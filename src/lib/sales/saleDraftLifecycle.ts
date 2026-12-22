@@ -1,3 +1,4 @@
+import { useSettings } from '@/stores/settingsStore'
 import { v4 } from 'uuid'
 import { useNewSaleStore } from '@/stores/newSaleStore'
 import type { SaleDraft } from '@/types/sales/saleDraftTypes'
@@ -36,6 +37,13 @@ export async function initializeSaleDraft (storage?: Parameters<typeof getSessio
       }
     }
   }
+
+  const { currency, payment, documentType } = useSettings.getState()
+  useNewSaleStore.setState({
+    currency,
+    documentType,
+    payments: [{ id: 'initial', paymentMethod: payment, amountPaid: 0, currency }]
+  })
 
   const draftId = v4()
   const now = new Date().toISOString()

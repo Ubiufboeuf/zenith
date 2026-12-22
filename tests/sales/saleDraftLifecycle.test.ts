@@ -1,3 +1,4 @@
+import { defaults, useSettings, validateSettings } from '@/stores/settingsStore'
 import { v4 } from 'uuid'
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
@@ -302,4 +303,27 @@ describe('Ciclo de vida de borradores', () => {
       subscription.stop()
     }
   })
+})
+
+test('Las preferencias de venta se aplican solo al iniciar un borrador nuevo', async () => {
+  try {
+    useSettings.setState({ currency: 'EUR', documentType: 'INVOICE', payment: 'BANK_TRANSFER' })
+    const saved = await createDraft()
+    expect(saved.data.currency).toBe('EUR')
+    expect(saved.data.documentType).toBe('INVOICE')
+    expect(saved.data.payments[0]).toMatchObject({ currency: 'EUR', paymentMethod: 'BANK_TRANSFER' })
+    useSettings.setState(defaults)
+    resetStore()
+    const restored = await initializeDraft()
+    expect(restored.draft.data).toEqual(saved.data)
+    expect(useNewSaleStore.getState().currency).toBe('EUR')
+  } finally {
+    useSettings.setState(defaults)
+  }
+})
+
+test('Los ajustes inválidos se descartan de forma independiente', () => {
+  expect(validateSettings(null)).toEqual(defaults)
+  expect(validateSettings({ pageSize: 25, currency: 'BRL', camera: 'lens', front: 'true', payment: null }))
+    .toEqual({ ...defaults, camera: 'lens' })
 })

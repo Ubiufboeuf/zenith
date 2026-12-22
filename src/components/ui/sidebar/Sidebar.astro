@@ -2,14 +2,7 @@
 import { SIDEBAR_SECTIONS } from '@/constants/ui/sidebarConstants'
 import SidebarSection from './SidebarSection.astro'
 import { LinkButton } from '../LinkButton'
-import { Themes } from '../Themes'
-import { useUIStore } from '@/stores/uiStore'
-
-const themeCookie = Astro.cookies.get('_znt-thm')
-const theme = themeCookie?.value ?? 'dark'
-
-const { setCurrentTheme } = useUIStore.getState()
-setCurrentTheme(theme)
+import { SettingsModal } from '../SettingsModal'
 ---
 
 <input id='sidebar-checkbox' type='checkbox' class='peer' hidden />
@@ -20,12 +13,8 @@ setCurrentTheme(theme)
     </div>
     { SIDEBAR_SECTIONS.map((section) => <SidebarSection {...section} />) }
   </div>
-  <div class='relative w-full h-min p-3 py-4'>
-    <Themes
-      initialTheme={theme}
-      class='left-2 bottom-15 w-fit'
-      client:load
-    />
+  <div class='relative w-full h-min p-3 pt-4 pb-10 lg:pb-4'>
+    <SettingsModal client:load />
   </div>
 </aside>
 <button

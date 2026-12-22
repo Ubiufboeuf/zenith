@@ -86,3 +86,7 @@ body {
   width: 100%;
   margin: 0px;
 }
+
+:root[data-density='compact'] .cell.body-row {
+  padding-block: .375rem;
+}

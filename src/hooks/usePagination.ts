@@ -1,9 +1,10 @@
+import { useSettings } from '@/stores/settingsStore'
 import { useLayoutEffect, useMemo, useState } from 'preact/hooks'
-import { DEFAULT_PAGE_SIZE, getPagination, type PageSize } from '@/lib/search/pagination'
+import { getPagination, type PageSize } from '@/lib/search/pagination'
 import { reconcileLiveRows, type IdentifiedRow } from '@/lib/search/liveRows'
 
 export function usePagination<T extends IdentifiedRow> (data: T[], resetKey?: string) {
-  const [pageSize, setPageSize] = useState<PageSize>(DEFAULT_PAGE_SIZE)
+  const [pageSize, setPageSize] = useState<PageSize>(() => useSettings.getState().pageSize)
   const [selection, setSelection] = useState({ resetKey, page: 1 })
   const [baseline, setBaseline] = useState({ resetKey, data })
   const [scrolled, setScrolled] = useState(false)

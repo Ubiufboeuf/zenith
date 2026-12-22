@@ -1,6 +1,7 @@
 import { waterfall } from '@/models/emitter'
 
 export const MODALS = {
+  SETTINGS: 'settings',
   FILTER_PRODUCTS: 'filter-products',
   FILTER_SALES: 'filter-sales',
   CAMERA_PRODUCTS: 'camera-products',
