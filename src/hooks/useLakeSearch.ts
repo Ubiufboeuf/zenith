@@ -9,14 +9,22 @@ interface SearchState<T> {
   results: T[]
 }
 
-export function useLakeSearch<T> (items: T[], query: string, createSearch: SearchFactory<T>) {
+export function useLakeSearch<T extends { id: string }> (items: T[], query: string, createSearch: SearchFactory<T>) {
   const search = useMemo(() => createSearch(items), [items, createSearch])
   const [state, setState] = useState<SearchState<T> | null>(null)
 
   const normalizedQuery = query.trim()
-  const hasPreviousResults = state?.search === search
-  const isCurrent = hasPreviousResults && state.query === normalizedQuery
-  const searching = Boolean(normalizedQuery && !isCurrent)
+  const hasPreviousResults = state?.query === normalizedQuery
+  const searching = Boolean(normalizedQuery && !hasPreviousResults)
+  const displayed = useMemo(() => {
+    if (!normalizedQuery || !state || state.query !== normalizedQuery) return normalizedQuery ? [] : items
+    if (state.search === search) return state.results
+    const current = new Map(items.map(item => [item.id, item]))
+    return state.results.flatMap(item => {
+      const updated = current.get(item.id)
+      return updated ? [updated] : []
+    })
+  }, [items, state, normalizedQuery, search])
 
   useLayoutEffect(() => {
     if (!normalizedQuery) {
@@ -43,7 +51,7 @@ export function useLakeSearch<T> (items: T[], query: string, createSearch: Searc
   }, [search, normalizedQuery])
 
   return {
-    results: normalizedQuery && hasPreviousResults ? state.results : items,
+    results: displayed,
     searching
   }
 }

@@ -26,9 +26,9 @@ interface KPIsResponse {
   }
 }
 
-export async function getKPIs (): Promise<Record<string, KPIData>> {
+export async function getKPIs (signal?: AbortSignal): Promise<Record<string, KPIData>> {
   const response = await fetch(
-    `${import.meta.env.PUBLIC_API_URL}/dashboard/kpis`
+    `${import.meta.env.PUBLIC_API_URL}/dashboard/kpis`, { signal }
   )
 
   if (!response.ok) {

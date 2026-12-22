@@ -1,4 +1,5 @@
 import type { TableColumn } from '@/types/ui/tableTypes'
+import type { IdentifiedRow } from '@/lib/search/liveRows'
 import { usePagination } from '@/hooks/usePagination'
 import { Icon } from '../Icon'
 import { IconTable } from '../Icons'
@@ -14,8 +15,9 @@ interface Props<T> {
   resetKey?: string
 }
 
-export function PaginatedTable<T> ({ id, columns, data, loading, searching, resetKey }: Props<T>) {
-  const { rows, page, pageCount, pageSize, start, end, total, changePage, changePageSize } = usePagination(data, resetKey)
+export function PaginatedTable<T extends IdentifiedRow> ({ id, columns, data, loading, searching, resetKey }: Props<T>) {
+  const pagination = usePagination(data, resetKey)
+  const { rows, page, pageCount, pageSize, start, end, total, changePage, changePageSize } = pagination
 
   return (
     <div
@@ -41,7 +43,8 @@ export function PaginatedTable<T> ({ id, columns, data, loading, searching, rese
         data={rows}
         class='h-full w-full text-sm rounded-lg overflow-hidden border border-base-content/20 bg-base-100 [&_.group:hover_.body-row]:bg-base-200 [&_.body-row]:transition-colors'
         stickyHeader
-        resetScrollOnDataChange
+        scrollResetKey={pagination.scrollResetKey}
+        onScrollPositionChange={pagination.onScrollPositionChange}
         emptyMessage={loading || searching ? undefined : 'No se encontraron resultados'}
         footerContent={(
           <Pagination
@@ -51,6 +54,9 @@ export function PaginatedTable<T> ({ id, columns, data, loading, searching, rese
             start={start}
             end={end}
             total={total}
+            pending={pagination.pending}
+            added={pagination.added}
+            onApplyPending={pagination.applyPending}
             disabled={loading}
             onPageChange={changePage}
             onPageSizeChange={changePageSize}

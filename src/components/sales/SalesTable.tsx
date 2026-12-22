@@ -9,6 +9,7 @@ import { PaginatedTable } from '../ui/table/PaginatedTable'
 interface Props {
   sales: Sale[]
   query: string
+  resetKey?: string
   results: Sale[] | null
   loading: boolean
   searching: boolean
@@ -90,7 +91,7 @@ const columns: TableColumn<Sale>[] = [
   }
 ]
 
-export function SalesTable ({ sales, results, query, loading, searching }: Props) {
+export function SalesTable ({ sales, results, query, loading, searching, resetKey }: Props) {
   return (
     <PaginatedTable
       id='sales-table'
@@ -98,7 +99,7 @@ export function SalesTable ({ sales, results, query, loading, searching }: Props
       data={results ?? sales}
       loading={loading}
       searching={searching}
-      resetKey={query}
+      resetKey={resetKey ?? query}
     />
   )
 }

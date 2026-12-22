@@ -15,6 +15,8 @@ export interface TableProps<T> {
   footerContent?: ComponentChildren
   emptyMessage?: string
   resetScrollOnDataChange?: boolean
+  scrollResetKey?: string
+  onScrollPositionChange?: (top: number) => void
 }
 
 export interface TableColumn<T> {

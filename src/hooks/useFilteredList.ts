@@ -1,5 +1,7 @@
+import { sync } from '@/lib/sync'
+import { filterProducts, filterSales } from '@/lib/sync/filters'
 import { API_URL } from '@/constants/envConstants'
-import type { ListFilters } from '@/types/filtersTypes'
+import type { ListFilters, ProductFilters, SalesFilters } from '@/types/filtersTypes'
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks'
 import { subscribeToProductCatalogChanges } from '@/lib/products/productCatalogChannel'
 
@@ -19,6 +21,7 @@ export function useFilteredList<T> (
 ) {
   const [items, setItems] = useState<T[]>([])
   const [unfilteredItems, setUnfilteredItems] = useState<T[]>([])
+  const [filterKey, setFilterKey] = useState('{}')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -90,6 +93,24 @@ export function useFilteredList<T> (
 
     try {
       const hasFilters = Object.values(filters).some((value) => value !== undefined)
+      const localProducts = resource === 'products' ? await sync.read('products') : undefined
+      const localSales = resource === 'sales' ? await sync.read('sales') : undefined
+      if (controller.signal.aborted) return false
+      const localItems = localProducts?.items ?? localSales?.items
+      if (localItems) {
+        const filtered = localProducts
+          ? filterProducts(localProducts.items, filters as ProductFilters)
+          : filterSales(localSales!.items, filters as SalesFilters)
+        const convert = (rows: unknown[]) => rows.flatMap(row => {
+          const item = structure(row)
+          return item === undefined ? [] : [item]
+        })
+        setItems(convert(filtered))
+        setUnfilteredItems(convert(localItems))
+        activeFilters.current = filters
+        setFilterKey(JSON.stringify(filters))
+        return true
+      }
       const received = await fetchItems(filters)
 
       const unfiltered = !hasFilters
@@ -102,6 +123,7 @@ export function useFilteredList<T> (
 
       setItems(received)
       activeFilters.current = filters
+      setFilterKey(JSON.stringify(filters))
 
       if (unfiltered) setUnfilteredItems(unfiltered)
 
@@ -145,12 +167,14 @@ export function useFilteredList<T> (
       ? subscribeToProductCatalogChanges(refresh)
       : undefined
 
+    const unsubscribeSync = sync.subscribeChanges(changed => { if (changed === resource) refresh() })
     window.addEventListener('pageshow', restore)
 
     void load()
 
     return () => {
       unsubscribe?.()
+      unsubscribeSync()
       window.removeEventListener('pageshow', restore)
 
       activeRequest.current?.abort()
@@ -161,6 +185,7 @@ export function useFilteredList<T> (
 
   return {
     items,
+    filterKey,
     unfilteredItems,
     loading,
     error,

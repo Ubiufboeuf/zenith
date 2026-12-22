@@ -1,3 +1,4 @@
+import { sync } from '@/lib/sync'
 import { calc } from '@mangufaf/zalk'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { createThunderCatalog } from '@/lib/thunder/catalog'
@@ -178,6 +179,9 @@ export function useGlobalSearch () {
       refresh()
     })
 
+    const unsubscribeSync = sync.subscribeChanges(resource => {
+      if (resource === 'products' && !isSalePage()) refresh()
+    })
     const unsubscribeSale = useNewSaleStore.subscribe((state, previous) => {
       if (!isSalePage() || state.products === previous.products) return
 
@@ -192,6 +196,7 @@ export function useGlobalSearch () {
 
     return () => {
       unsubscribeCatalog()
+      unsubscribeSync()
       unsubscribeSale()
       window.removeEventListener('pageshow', restore)
     }

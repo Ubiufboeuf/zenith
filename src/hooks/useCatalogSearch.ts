@@ -9,7 +9,7 @@ function mainCode (product: ProductWithCodes) {
 
 export function useCatalogSearch (products: ProductWithCodes[], query: string) {
   const sortedProducts = useMemo(() => [...products].sort((a, b) =>
-    mainCode(a).localeCompare(mainCode(b))
+    mainCode(a).localeCompare(mainCode(b)) || a.id.localeCompare(b.id)
   ), [products])
   const { results, searching } = useLakeSearch(sortedProducts, query, createProductSearch)
   return { sortedProducts, results, searching }

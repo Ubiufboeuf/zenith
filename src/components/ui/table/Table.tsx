@@ -2,7 +2,7 @@
 import type { TableProps } from '@/types/ui/tableTypes'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 
-export function Table<T> ({ id: tableId, data, columns, getRowKey, class: className = '', stickyHeader, footerContent, emptyMessage, resetScrollOnDataChange }: TableProps<T>) {
+export function Table<T> ({ id: tableId, data, columns, getRowKey, class: className = '', stickyHeader, footerContent, emptyMessage, resetScrollOnDataChange, scrollResetKey, onScrollPositionChange }: TableProps<T>) {
   const cols = columns.map((c) => c.width || 'auto').join(' ')
   const scrollRef = useRef<HTMLDivElement>(null)
   const hasFooter = Boolean(footerContent)
@@ -13,12 +13,16 @@ export function Table<T> ({ id: tableId, data, columns, getRowKey, class: classN
     }
   }, [data, resetScrollOnDataChange])
 
+  useLayoutEffect(() => {
+    if (scrollResetKey !== undefined && scrollRef.current) scrollRef.current.scrollTop = 0
+  }, [scrollResetKey])
+
   return (
     <div
       id={tableId}
       class={`${className} ${hasFooter ? 'f' : ''} relative [.f]:grid grid-rows-[minmax(0,1fr)_auto] grid-cols-[minmax(0,1fr)]`}
     >
-      <div ref={scrollRef} class='relative h-full min-h-0 min-w-0 w-full overflow-auto scrollbar-gutter-stable bg-inherit'>
+      <div ref={scrollRef} onScroll={event => onScrollPositionChange?.(event.currentTarget.scrollTop)} class='relative h-full min-h-0 min-w-0 w-full overflow-auto scrollbar-gutter-stable bg-inherit'>
         <div
           class='h-fit w-full min-w-fit grid [&_.cell]:not-[.last-row]:border-b [&_.cell]:border-b-base-content/10 bg-inherit'
           style={{ gridTemplateColumns: cols }}

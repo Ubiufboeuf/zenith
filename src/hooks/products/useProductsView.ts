@@ -15,7 +15,7 @@ export function useProductsView ({ onAdd }: ProductsViewProps = {}) {
   const [exact, setExact] = useState(false)
   const [scanning, setScanning] = useState(false)
 
-  const { items: products, unfilteredItems, loading, error, load } = useFilteredList('products', structureProductByApiProduct)
+  const { items: products, unfilteredItems, loading, error, load, filterKey } = useFilteredList('products', structureProductByApiProduct)
 
   const { sortedProducts, results, searching } = useCatalogSearch(products, exact ? '' : searchQuery)
   const findCode = (code: string) => sortedProducts.filter(product => product.codes.some(entry => entry?.code === code))
@@ -58,7 +58,7 @@ export function useProductsView ({ onAdd }: ProductsViewProps = {}) {
 
 
   return {
-    searchQuery, exact, scanning, setScanning, products, loading, error, load, sortedProducts,
+    searchQuery, exact, scanning, setScanning, products, loading, error, load, filterKey, sortedProducts,
     results, searching, findCode, searchCode, categories, brands,
     search: (value: string) => { setExact(false); setSearchQuery(value) }
   }

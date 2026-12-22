@@ -1,3 +1,4 @@
+import { LinkButton } from '@/components/ui/LinkButton'
 import { Button } from '@/components/ui/Button'
 import { Table } from '@/components/ui/table/Table'
 import { DOCUMENT_TYPE_LABELS, SALE_TYPE_LABELS } from '@/constants/saleConstants'
@@ -84,7 +85,7 @@ export function PendingSaleView ({ pending, saveError, isRetrying, onRetry }: Pr
           <div class='flex flex-col gap-1'>
             <strong class='w-full flex flex-1'>Venta pendiente de confirmación</strong>
             <span class='text-sm'>
-              La operación podría haberse registrado. Revisá la venta y reintentá la misma operación para confirmar su resultado.
+              Reintentá la operación para recuperar su confirmación. Aegis evita duplicar una venta ya registrada.
             </span>
           </div>
         </div>
@@ -145,9 +146,9 @@ export function PendingSaleView ({ pending, saveError, isRetrying, onRetry }: Pr
           <Button color='primary' width='block' disabled={isRetrying} onClick={onRetry}>
             {isRetrying ? 'Confirmando...' : 'Reintentar operación'}
           </Button>
-          <Button fill='ghost' width='block' disabled={isRetrying} onClick={() => location.href = '/sales'}>
-            Volver a ventas
-          </Button>
+          {isRetrying ? <Button fill='ghost' width='block' disabled>Volver a ventas</Button> : (
+            <LinkButton fill='ghost' width='block' href='/sales'>Volver a ventas</LinkButton>
+          )}
         </div>
       </section>
     </>

@@ -1,3 +1,4 @@
+import { sync } from '@/lib/sync'
 import { useEffect } from 'preact/hooks'
 import { KPIWidget } from '../kpi/KPIWidget'
 import { getKPIs } from '@/lib/dashboard/kpis'
@@ -7,9 +8,40 @@ export function KPIs () {
   const setKPIs = useKPIStore(state => state.setKPIs)
 
   useEffect(() => {
-    getKPIs()
-      .then(setKPIs)
-      .catch(console.error)
+    let disposed = false
+    let pending = false
+    let request: AbortController | undefined
+    let timer: ReturnType<typeof setTimeout> | undefined
+
+    function refresh () {
+      if (disposed || document.visibilityState !== 'visible') return
+      pending = true
+      if (request || timer) return
+      timer = setTimeout(() => {
+        timer = undefined
+        if (disposed || !pending) return
+        pending = false
+        const controller = new AbortController()
+        request = controller
+        getKPIs(controller.signal)
+          .then(data => { if (!disposed) setKPIs(data) })
+          .catch(error => { if (!controller.signal.aborted) console.error(error) })
+          .finally(() => {
+            request = undefined
+            if (pending) refresh()
+          })
+      }, 1000)
+    }
+    const unsubscribe = sync.subscribeChanges(refresh)
+    document.addEventListener('visibilitychange', refresh)
+    refresh()
+    return () => {
+      disposed = true
+      request?.abort()
+      clearTimeout(timer)
+      unsubscribe()
+      document.removeEventListener('visibilitychange', refresh)
+    }
   }, [])
 
   return (

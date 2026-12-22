@@ -10,20 +10,28 @@ interface Props {
   end: number
   total: number
   disabled?: boolean
+  pending?: boolean
+  added?: number
+  onApplyPending?: () => void
   onPageChange: (page: number) => void
   onPageSizeChange: (size: PageSize) => void
 }
 
-export function Pagination ({ page, pageCount, pageSize, start, end, total, disabled, onPageChange, onPageSizeChange }: Props) {
+export function Pagination ({ page, pageCount, pageSize, start, end, total, disabled, onPageChange, onPageSizeChange, pending, added = 0, onApplyPending }: Props) {
   return (
     <nav aria-label='Paginación' class='w-full flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs sm:text-sm'>
-      <span class='text-base-content/60 tabular-nums' aria-live='polite'>
-        { total === 0 ? '0 resultados' : (
-          <>
-            Mostrando <strong>{start}–{end}</strong> de <strong>{total}</strong>
-          </>
-        ) }
-      </span>
+      <div class='min-h-8 min-w-36 flex items-center' aria-live='polite'>
+        {pending && onApplyPending ? (
+          <button type='button' disabled={disabled} class='btn btn-sm btn-soft btn-primary' onClick={onApplyPending}
+            title='Actualizar el orden y mostrar los registros nuevos'>
+            {added > 0 ? `${added} ${added === 1 ? 'nuevo' : 'nuevos'}` : 'Actualizar lista'}
+          </button>
+        ) : (
+          <span class='text-base-content/60 tabular-nums'>
+            {total === 0 ? '0 resultados' : <>Mostrando <strong>{start}–{end}</strong> de <strong>{total}</strong></>}
+          </span>
+        )}
+      </div>
 
       { pageCount > 1 && (
         <div class='flex items-center justify-center gap-1 order-last w-full sm:order-0 sm:w-auto'>

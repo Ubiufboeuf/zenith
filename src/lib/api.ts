@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { sync } from '@/lib/sync'
 import { API_URL } from '@/constants/envConstants'
 import type { ProductWithCodes, ProductImage } from '@/types/products/productTypes'
 import type { Sale, SalePayload } from '@/types/sales/saleTypes'
@@ -40,6 +41,8 @@ export async function createSale (payload: SalePayload, requestId: string): Prom
     typeof data.saleId === 'string' &&
     UUID_V4_PATTERN.test(data.saleId)
   ) {
+    sync.invalidate('products')
+    sync.invalidate('sales')
     return {
       success: true,
       saleId: data.saleId
@@ -113,6 +116,11 @@ export function structureProductByApiProduct (apiProduct: any): ProductWithCodes
 }
 
 export async function getProducts (signal?: AbortSignal): Promise<ProductWithCodes[] | undefined> {
+  if (typeof window !== 'undefined') {
+    const local = await sync.read('products')
+    if (signal?.aborted) return
+    if (local) return sortProducts(local.items)
+  }
   const products: ProductWithCodes[] = []
   const cursors = new Set<string>()
 
@@ -151,17 +159,20 @@ export async function getProducts (signal?: AbortSignal): Promise<ProductWithCod
       }
     } while (cursor !== null)
 
-    return products.sort((a, b) => {
-      const codeA = a.codes.find((code) => code?.isMain)?.code ?? ''
-      const codeB = b.codes.find((code) => code?.isMain)?.code ?? ''
-
-      return codeA.localeCompare(codeB)
-    })
+    return sortProducts(products)
   } catch (err) {
     if (signal?.aborted) return undefined
     console.error('Error recuperando los productos:', err)
     return undefined
   }
+}
+
+function sortProducts (products: ProductWithCodes[]) {
+  return [...products].sort((a, b) => {
+    const codeA = a.codes.find(code => code?.isMain)?.code ?? ''
+    const codeB = b.codes.find(code => code?.isMain)?.code ?? ''
+    return codeA.localeCompare(codeB) || a.id.localeCompare(b.id)
+  })
 }
 
 export type ProductCreationResult = {
@@ -202,6 +213,7 @@ export async function createProduct (payload: ProductCreationPayload, images: Dr
     const data = await res.json()
 
     if (res.ok && data.success === true && data.product?.id === payload.id) {
+      sync.invalidate('products')
       return {
         status: 'created',
         message: 'Producto creado correctamente'
@@ -228,6 +240,11 @@ export async function createProduct (payload: ProductCreationPayload, images: Dr
 }
 
 export async function getProduct (id: string, signal?: AbortSignal): Promise<ProductWithCodes | null> {
+  if (typeof window !== 'undefined') {
+    const product = await sync.readOne('products', id)
+    if (signal?.aborted) throw new DOMException('Operación cancelada', 'AbortError')
+    if (product) return product
+  }
   const response = await fetch(`${API_URL}/products/${encodeURIComponent(id)}?include=codes`, { signal })
 
   if (response.status === 404) return null

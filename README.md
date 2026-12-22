@@ -76,3 +76,9 @@ Zenith utiliza el modo servidor de Astro con el adaptador oficial de Vercel. Aeg
 ## Licencia
 
 Este proyecto está bajo la licencia [MIT](https://github.com/Ubiufboeuf/zenith/blob/main/LICENSE.md).
+
+### Zenith Sync
+
+La copia local incremental usa IndexedDB y se consulta desde las páginas de productos y ventas, Lake y Thunder. El indicador del header permite ver la última sincronización y actualizar. Aegis debe tener aplicada la migración `bun run sync:migrate`. La copia local no confirma ventas ni sustituye los servicios SSR o de impresión; las operaciones pendientes conservan sus flujos idempotentes originales.
+
+Zenith Sync recibe revisiones por Socket.IO y recupera deltas únicamente cuando falta información. Si el socket falla, mantiene una consulta HTTP periódica de respaldo y conserva la copia local. Las listas protegen la posición de navegación frente a incorporaciones y cambios de orden.

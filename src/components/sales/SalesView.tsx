@@ -15,6 +15,7 @@ export function SalesView () {
 
   const {
     items: sales,
+    filterKey,
     loading,
     error,
     load
@@ -24,7 +25,7 @@ export function SalesView () {
     return [...sales].sort((a, b) => {
       const difference = Date.parse(a.createdAt) - Date.parse(b.createdAt)
 
-      return newestFirst ? -difference : difference
+      return (newestFirst ? -difference : difference) || a.id.localeCompare(b.id)
     })
   }, [sales, newestFirst])
 
@@ -53,6 +54,7 @@ export function SalesView () {
       <SalesTable
         sales={sortedSales}
         query={searchQuery}
+        resetKey={JSON.stringify([searchQuery, newestFirst, filterKey])}
         results={results}
         loading={loading}
         searching={searching}

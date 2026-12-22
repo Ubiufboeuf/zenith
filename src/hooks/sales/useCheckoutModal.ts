@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { v4 } from 'uuid'
 import { convertToCurrency, getAmountToDisplayFromDefaultCurrency } from '@/lib/currencies'
 import { calculatePaymentsTotal } from '@/lib/sales/newSaleUtils'
-import { checkout } from '@/lib/sales/checkout'
+import { checkout, retryPendingSaleByDraftId } from '@/lib/sales/checkout'
 import { SaleResultUnknownError } from '@/lib/api'
 import { DEFAULT_CURRENCY } from '@/constants/currencyConstants'
 import { clearSessionDraftId } from '@/lib/sales/saleDraftSession'
@@ -58,6 +58,8 @@ export function useCheckoutModal ({ beforeCheckout }: Props) {
 
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const [saveError, setSaveError] = useState('')
+  const [retrying, setRetrying] = useState(false)
+  const pendingDraft = useRef<string | undefined>(undefined)
 
   const paymentsAmount = calculatePaymentsTotal(payments)
   const rest = paymentsAmount - Number(total)
@@ -78,7 +80,7 @@ export function useCheckoutModal ({ beforeCheckout }: Props) {
   }
 
   function handleClose () {
-    if (saveLock.current) return
+    if (saveLock.current || saveStatus !== 'idle') return
 
     closeCheckoutModal()
   }
@@ -103,7 +105,7 @@ export function useCheckoutModal ({ beforeCheckout }: Props) {
   }
 
   async function handleSave (exitAfterSave = false) {
-    if (saveLock.current || notEnoughPayments || !canCheckout) return
+    if (saveLock.current || saveStatus !== 'idle' || notEnoughPayments || !canCheckout) return
 
     saveLock.current = true
     setSaveStatus('loading')
@@ -125,6 +127,8 @@ export function useCheckoutModal ({ beforeCheckout }: Props) {
       )
 
       if (err instanceof SaleResultUnknownError) {
+        pendingDraft.current = draftId
+        saveLock.current = false
         setSaveStatus('uncertain')
         return
       }
@@ -147,6 +151,29 @@ export function useCheckoutModal ({ beforeCheckout }: Props) {
     }
   }
 
+  async function handleRetry () {
+    if (saveLock.current || saveStatus !== 'uncertain' || !pendingDraft.current) return
+    const draftId = pendingDraft.current
+    saveLock.current = true
+    setRetrying(true)
+    setSaveError('')
+    try {
+      const result = await retryPendingSaleByDraftId(draftId)
+      setSavedId(result.saleId)
+      try { clearSessionDraftId(draftId) } catch (error) { console.error(error) }
+      setSaveStatus('success')
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'No se pudo confirmar la venta')
+    } finally {
+      saveLock.current = false
+      setRetrying(false)
+    }
+  }
+
+  function leavePending () {
+    if (!saveLock.current && saveStatus === 'uncertain') location.reload()
+  }
+
   useEffect(() => {
     const modal = modalRef.current
     if (!modal) return
@@ -166,7 +193,7 @@ export function useCheckoutModal ({ beforeCheckout }: Props) {
   return {
     modalRef, isMobile, payments, displayTotal, displayPaymentsAmount, displayRest, rest, restTitle,
     hasResidualRest, notEnoughPayments, canCheckout, isLocked, saveStatus, saveError, savedId, busy,
-    documentError, handleDocument, exit, handleClose, handleExitModal, createPayment, handleSave
+    documentError, handleDocument, exit, handleClose, handleExitModal, createPayment, handleSave, retrying, handleRetry, leavePending
   }
 }
 

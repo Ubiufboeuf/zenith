@@ -65,6 +65,9 @@ export function ListView () {
             total={pagination.total}
             onPageChange={pagination.changePage}
             onPageSizeChange={pagination.changePageSize}
+            pending={pagination.pending}
+            added={pagination.added}
+            onApplyPending={pagination.applyPending}
             disabled={searching}
           />
         ) }

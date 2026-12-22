@@ -212,3 +212,9 @@ export async function retryPendingSale (requestId: string) {
 
   return result
 }
+
+export async function retryPendingSaleByDraftId (draftId: string) {
+  const operation = await getPendingSaleByDraftId(draftId)
+  if (!operation) throw new Error('No se encontró la operación pendiente. Volvé a abrir el borrador.')
+  return retryPendingSale(operation.requestId)
+}

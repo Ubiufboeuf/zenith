@@ -5,7 +5,7 @@ import { IconDownload, IconPlus, IconPrinter } from '@/components/ui/Icons'
 import { SaveSale } from './SaveSale'
 
 export function CheckoutActions ({ controller }: { controller: CheckoutController }) {
-  const { saveStatus, saveError, savedId, busy, documentError, notEnoughPayments, isLocked, canCheckout, handleDocument, handleSave, exit } = controller
+  const { saveStatus, saveError, savedId, busy, documentError, notEnoughPayments, isLocked, canCheckout, handleDocument, handleSave, exit, retrying, handleRetry, leavePending } = controller
 
   return (
     <>
@@ -17,13 +17,15 @@ export function CheckoutActions ({ controller }: { controller: CheckoutControlle
             </p>
 
             <p>
-              Revisá el historial antes de repetir la venta.
+              Reintentá la operación. Si Aegis ya la registró, recuperará la confirmación sin duplicarla.
             </p>
           </div>
 
-          <Button color='primary' onClick={exit}>
-            Revisar ventas
+          {saveError && <p role='alert' class='text-sm text-error wrap-anywhere'>{saveError}</p>}
+          <Button color='primary' disabled={retrying} onClick={handleRetry}>
+            {retrying ? 'Confirmando...' : 'Reintentar operación'}
           </Button>
+          <Button fill='ghost' disabled={retrying} onClick={leavePending}>Dejar pendiente</Button>
         </>
       ) : (
         <>

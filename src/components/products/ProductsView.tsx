@@ -9,7 +9,7 @@ import { CameraModal } from '../ui/camera/CameraModal'
 
 export function ProductsView (props: ProductsViewProps = {}) {
   const { onAdd, disabled } = props
-  const { searchQuery, exact, setScanning, products, loading, error, load, sortedProducts, results, searching, findCode, searchCode, categories, brands, search } = useProductsView(props)
+  const { searchQuery, exact, setScanning, products, loading, error, load, filterKey, sortedProducts, results, searching, findCode, searchCode, categories, brands, search } = useProductsView(props)
 
   return (
     <>
@@ -36,6 +36,7 @@ export function ProductsView (props: ProductsViewProps = {}) {
         disabled={disabled}
         products={sortedProducts}
         query={searchQuery}
+        resetKey={JSON.stringify([searchQuery, exact, filterKey])}
         results={exact ? findCode(searchQuery) : results}
         loading={loading}
         searching={searching}

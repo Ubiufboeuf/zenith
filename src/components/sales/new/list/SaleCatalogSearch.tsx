@@ -1,3 +1,4 @@
+import { useRef, useLayoutEffect } from 'preact/hooks'
 import type { SaleListController } from '@/hooks/sales/useSaleList'
 import { SearchBar } from '@/components/ui/search/simple/SearchBar'
 import { Button } from '@/components/ui/Button'
@@ -7,6 +8,9 @@ import { formatCurrency } from '@/utils/currencies'
 
 export function SaleCatalogSearch ({ controller }: { controller: SaleListController }) {
   const { page, query, setQuery, codeQuery, setCodeQuery, searching, pagination, results, handleAddProduct } = controller
+
+  const scroll = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => { if (scroll.current) scroll.current.scrollTop = 0 }, [pagination.scrollResetKey])
 
   return (
     <div class='h-[calc(100%-48px)] flex flex-col gap-2' hidden={page !== 2}>
@@ -25,6 +29,8 @@ export function SaleCatalogSearch ({ controller }: { controller: SaleListControl
         />
       </div>
       <div
+        ref={scroll}
+        onScroll={event => pagination.onScrollPositionChange(event.currentTarget.scrollTop)}
         class='flex-1 w-full overflow-y-auto rounded-lg border border-base-content/20 bg-base-100'
         aria-busy={searching}
         inert={searching}

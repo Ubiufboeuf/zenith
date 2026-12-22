@@ -1,3 +1,4 @@
+import { sync } from '@/lib/sync'
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks'
 import { usePagination } from '@/hooks/usePagination'
 import { createProductSearch } from '@/lib/search/lake/products'
@@ -101,6 +102,7 @@ export function useSaleList () {
     }
 
     const unsubscribe = subscribeToProductCatalogChanges(refresh)
+    const unsubscribeSync = sync.subscribeChanges(resource => { if (resource === 'products') void refresh() })
 
     window.addEventListener('pageshow', restore)
 
@@ -109,6 +111,7 @@ export function useSaleList () {
     return () => {
       controller?.abort()
       unsubscribe()
+      unsubscribeSync()
       window.removeEventListener('pageshow', restore)
     }
   }, [setProducts])

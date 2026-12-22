@@ -1,7 +1,7 @@
 import { v4 } from 'uuid'
 import 'fake-indexeddb/auto'
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { checkout, retryPendingSale } from '@/lib/sales/checkout'
+import { checkout, retryPendingSale, retryPendingSaleByDraftId } from '@/lib/sales/checkout'
 import { SaleConflictError, SaleRejectedError, SaleResultUnknownError } from '@/lib/api'
 import { getPendingSales, deletePendingSale } from '@/lib/sales/pendingSales'
 import { useNewSaleStore } from '@/stores/newSaleStore'
@@ -359,6 +359,20 @@ describe('Recuperación de ventas pendientes', () => {
     ).rejects.toBeInstanceOf(SaleResultUnknownError)
 
     expect(await getPendingSales()).toEqual([pending])
+  })
+
+  test('Reintentar desde el cobro usa el borrador y conserva la clave original', async () => {
+    const pending = await createUncertainSale()
+    const saleId = v4()
+    mockFetchImplementation(async (_, options) => {
+      expect(new Headers(options?.headers).get('Idempotency-Key')).toBe(pending.requestId)
+      expect(options?.body).toBe(JSON.stringify(pending.payload))
+      return Response.json({ success: true, saleId })
+    })
+    expect(await retryPendingSaleByDraftId(pending.draftId)).toEqual({ success: true, saleId })
+    expect(await getPendingSales()).toHaveLength(0)
+    await expect(retryPendingSaleByDraftId(pending.draftId)).rejects.toThrow()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   test('No envía operaciones inexistentes', async () => {

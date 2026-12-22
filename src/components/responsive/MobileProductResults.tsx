@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'preact/hooks'
 import { formatCurrency } from '@/utils/currencies'
 import { Icon } from '../ui/Icon'
 import { Pagination } from '../ui/search/Pagination'
@@ -9,6 +10,7 @@ import type { ProductWithCodes } from '@/types/products/productTypes'
 interface Props {
   products: ProductWithCodes[]
   query: string
+  resetKey?: string
   searching: boolean
   loading?: boolean
   disabled?: boolean
@@ -16,11 +18,15 @@ interface Props {
   onAddProduct?: (product: ProductWithCodes) => void
 }
 
-export function MobileProductResults ({ products, query, searching, loading, disabled, requireCode, onAddProduct }: Props) {
-  const pagination = usePagination(products, query)
+export function MobileProductResults ({ products, query, searching, loading, disabled, requireCode, onAddProduct, resetKey }: Props) {
+  const pagination = usePagination(products, resetKey ?? query)
+  const scroll = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => { if (scroll.current) scroll.current.scrollTop = 0 }, [pagination.scrollResetKey])
   return (
     <>
       <div
+        ref={scroll}
+        onScroll={event => pagination.onScrollPositionChange(event.currentTarget.scrollTop)}
         class='flex-1 min-h-0 overflow-y-auto px-2 pb-4'
         aria-busy={searching}
         inert={searching}
@@ -92,6 +98,9 @@ export function MobileProductResults ({ products, query, searching, loading, dis
           total={pagination.total}
           onPageChange={pagination.changePage}
           onPageSizeChange={pagination.changePageSize}
+          pending={pagination.pending}
+          added={pagination.added}
+          onApplyPending={pagination.applyPending}
           disabled={searching}
         />
       </footer>

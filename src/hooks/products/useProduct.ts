@@ -1,3 +1,4 @@
+import { sync } from '@/lib/sync'
 import { useEffect, useState } from 'preact/hooks'
 import type { ProductWithCodes } from '@/types/products/productTypes'
 import { getProduct } from '@/lib/api'
@@ -13,15 +14,18 @@ export function useProduct (id: string) {
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    const controller = new AbortController()
+    let controller = new AbortController()
 
     setState({ status: 'loading' })
 
     async function load () {
+      controller.abort()
+      const request = new AbortController()
+      controller = request
       try {
-        const product = await getProduct(id, controller.signal)
+        const product = await getProduct(id, request.signal)
 
-        if (controller.signal.aborted) return
+        if (request.signal.aborted) return
 
         if (!product) {
           setState({ status: 'missing' })
@@ -30,16 +34,22 @@ export function useProduct (id: string) {
 
         setState({ status: 'ready', product })
       } catch (err) {
-        if (controller.signal.aborted) return
+        if (request.signal.aborted) return
 
         console.error('Error recuperando el producto', err)
         setState({ status: 'error' })
       }
     }
 
-    load()
+    const unsubscribe = sync.subscribeChanges(resource => {
+      if (resource === 'products') void load()
+    })
+    void load()
 
-    return () => controller.abort()
+    return () => {
+      unsubscribe()
+      controller.abort()
+    }
   }, [id, attempt])
 
   function retry () {

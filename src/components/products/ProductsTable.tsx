@@ -83,6 +83,7 @@ interface Props {
   disabled?: boolean
   products: ProductWithCodes[]
   query: string
+  resetKey?: string
   results: ProductWithCodes[] | null
   loading: boolean
   searching: boolean
@@ -92,7 +93,7 @@ function codeOf ({ codes }: ProductWithCodes) {
   return codes.find(entry => entry?.isMain)?.code || codes.find(entry => entry?.code)?.code
 }
 
-export function ProductsTable ({ products, results, query, loading, searching, onAdd, disabled }: Props) {
+export function ProductsTable ({ products, results, query, loading, searching, onAdd, disabled, resetKey }: Props) {
   const mobile = useMobileStore(state => state.isMobile)
   // El HTML inicial incluye la tabla incluso si la isla de detección ya se hidrató.
   const [hydrated, setHydrated] = useState(false)
@@ -104,7 +105,7 @@ export function ProductsTable ({ products, results, query, loading, searching, o
   }
 
   if (hydrated && mobile) return <MobileProductResults
-    products={results ?? products} query={query} loading={loading} searching={searching}
+    products={results ?? products} query={query} resetKey={resetKey} loading={loading} searching={searching}
     onAddProduct={onAdd ? add : undefined} disabled={disabled} requireCode
   />
 
@@ -124,7 +125,7 @@ export function ProductsTable ({ products, results, query, loading, searching, o
       data={results ?? products}
       loading={loading}
       searching={searching}
-      resetKey={query}
+      resetKey={resetKey ?? query}
     />
   )
 }
