@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'preact/hooks'
 import { useSettings } from '@/stores/settingsStore'
 import { changePresentation, getHistory, refreshPackages, usePackageFeed, usePackages, type Movement, type Presentation } from '@/stores/packagesStore'
-import { looseUnits } from '@/lib/products/packages'
+import { getProducts } from '@/lib/api'
+import type { ProductWithCodes } from '@/types/products/productTypes'
 import { Icon } from '../ui/Icon'
 import { IconBoxes } from '../ui/Icons'
 
@@ -21,52 +22,60 @@ function History ({ id, revision }: { id: string, revision: number }) {
   return <ol class='divide-y divide-base-content/10'>
     {rows.map(row => <li key={row.id} class='py-2 flex justify-between gap-2 flex-wrap text-xs'>
       <div>
-        <strong>{row.kind === 'configure' ? 'Configuración' : row.kind === 'open' ? 'Apertura manual' : 'Venta'}</strong>
+        <strong>{row.kind === 'migration' ? 'Separación inicial' : row.kind === 'configure' ? 'Configuración' : row.kind === 'open' ? 'Apertura manual' : 'Venta'}</strong>
         {row.sold > 0 && <span> · {row.sold} cj descontadas</span>}
         {row.opened > 0 && <span> · {row.opened} cj abiertas</span>}
         <div class='opacity-65'>{new Date(row.createdAt.replace(' ', 'T') + 'Z').toLocaleString('es-UY')}</div>
       </div>
-      <span>{row.afterBoxes} cj × {row.size} · {looseUnits(row.stock, row.afterBoxes, row.size)} sueltas</span>
+      <span>{row.afterBoxes} cj × {row.size} · {row.stock} sueltas</span>
     </li>)}
   </ol>
 }
 
-export function ProductPackages ({ id, stock }: { id: string, stock: number }) {
+export function ProductPackages ({ id }: { id: string, stock: number }) {
   const enabled = usePackageFeed()
-  const { items, status } = usePackages()
-  const item = items[id]
+  const item = usePackages(s => s.items[id])
+  const status = usePackages(s => s.status)
   const auto = useSettings(s => s.packageAutoOpen)
-  const [form, setForm] = useState<Presentation>()
-  const [opening, setOpening] = useState(false)
-  const [history, setHistory] = useState(false)
+  const [form, setForm] = useState<{ boxId: string, size: number, policy: Presentation['policy'], revision: number }>()
+  const [products, setProducts] = useState<ProductWithCodes[]>()
+  const [query, setQuery] = useState('')
+  const [count, setCount] = useState(1)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [history, setHistory] = useState(false)
+  const editing = !!form
+
+  useEffect(() => {
+    if (!editing) return
+    const controller = new AbortController()
+    getProducts(controller.signal).then(rows => {
+      if (!controller.signal.aborted) setProducts(rows ?? [])
+    }).catch(() => {
+      if (!controller.signal.aborted) setMessage('No se pudo cargar el catálogo.')
+    })
+    return () => controller.abort()
+  }, [editing])
+
   if (!enabled) return null
-  const current = form ?? item
-  const automatic = current?.policy === 'inherit' ? auto : current?.policy === 'auto'
-  const loose = current && looseUnits(current.stock, current.boxes, current.size)
-  const changed = form && form.revision !== (item?.revision ?? 0)
+  const box = item?.boxId === id
+  const automatic = item?.policy === 'inherit' ? auto : item?.policy === 'auto'
+  const term = query.trim().toLowerCase()
+  const candidates = products?.filter(p => p.id !== id && (p.title.toLowerCase().includes(term) ||
+    p.codes.some(c => c?.code.toLowerCase().includes(term)) || p.id === term)).slice(0, 12)
+  const selected = products?.find(p => p.id === form?.boxId)
 
-  function edit (open: boolean) {
-    setOpening(open)
-    setMessage('')
-    setForm(item ?? { productId: id, size: 25, boxes: 0, policy: 'inherit', revision: 0, stock })
-  }
-
-  async function submit (element: HTMLFormElement) {
-    if (!form || busy || changed) return
-    const { size, boxes, policy, revision } = form
-    const count = Number(new FormData(element).get('count'))
+  async function save (data: object, revision: number) {
+    if (busy) return
     setBusy(true)
     setMessage('')
     try {
-      await changePresentation(id, revision, opening
-        ? { action: 'open', count }
-        : { action: 'configure', size, boxes, policy })
+      await changePresentation(item?.productId ?? id, revision, data)
       setForm(undefined)
-      setMessage(opening ? 'Apertura registrada.' : 'Presentación guardada.')
+      setCount(1)
+      setMessage('Cambio registrado.')
     } catch (error) {
-      setMessage(error instanceof Error && !(error instanceof TypeError) ? error.message : 'No se pudo confirmar el cambio. Revisá el inventario.')
+      setMessage(error instanceof Error ? error.message : 'Revisá el inventario antes de repetir el cambio.')
     } finally {
       await refreshPackages()
       setBusy(false)
@@ -74,61 +83,61 @@ export function ProductPackages ({ id, stock }: { id: string, stock: number }) {
   }
 
   return <section class='bg-base-100 rounded-2xl border border-base-content/10 p-4 sm:p-6 flex flex-col gap-4 text-sm'>
-    <div class='flex items-center gap-2 flex-wrap'>
+    <div class='flex items-center gap-2'>
       <Icon class='size-5'><IconBoxes /></Icon>
       <h2 class='font-semibold text-base flex-1'>Cajas y unidades</h2>
-      {!form && status === 'ready' && <button class='btn btn-sm btn-ghost' disabled={busy} onClick={() => edit(false)}>Configurar</button>}
+      {!box && !form && status === 'ready' && <button class='btn btn-sm btn-ghost' disabled={busy} onClick={() => {
+        setQuery('')
+        setMessage('')
+        setForm({ boxId: item?.boxId ?? '', revision: item?.revision ?? 0, size: item?.size ?? 25, policy: item?.policy ?? 'inherit' })
+      }}>{item ? 'Configurar' : 'Vincular caja'}</button>}
     </div>
-    {status === 'loading' && <div class='skeleton h-10' />}
-    {status === 'error' && <div>No se pudo actualizar el inventario. <button class='link' onClick={refreshPackages}>Reintentar</button></div>}
-    {!current && status === 'ready' && <p class='opacity-70'>Este producto se maneja en unidades. Configurá una presentación para llevar la cuenta de cajas cerradas.</p>}
-    {current && <div>
-      <div class='grid grid-cols-3 gap-2 tabular-nums'>
-        {(['Cerradas', 'Sueltas', 'Total en un'] as const).map((label, i) => {
-          const value = [current.boxes, loose, current.stock][i]
-          return <div key={label} class='min-w-0 rounded-lg bg-base-200 p-3'>
-            <div class='text-xs opacity-70'>{label}</div>
-            <strong class={`block text-xl wrap-anywhere ${Number(value) < 0 ? 'text-error' : ''}`}>{value?.toLocaleString('es-UY', { maximumFractionDigits: 10 })}</strong>
-          </div>
-        })}
+    {status === 'error' && <button class='link' onClick={refreshPackages}>Reintentar carga de cajas</button>}
+    {!item && !form && status === 'ready' && <p>Para vender por caja, vinculá otro producto del catálogo. <a class='link' href='/products/new'>Crear producto</a></p>}
+    {item && !form && <>
+      <a class='link link-hover font-semibold' href={'/products/' + (box ? item.productId : item.boxId)}>
+        {box ? item.unitTitle : item.boxTitle} ↗
+      </a>
+      <div class='grid grid-cols-2 gap-3'>
+        <div class='rounded-lg bg-base-200 p-3'>Cajas de {item.size}<strong class='block text-xl'>{item.boxes}</strong></div>
+        <div class='rounded-lg bg-base-200 p-3'>Unidades sueltas<strong class='block text-xl'>{item.stock}</strong></div>
       </div>
-      <p class='mt-3 text-xs opacity-75'>Caja de {current.size} un · Apertura {automatic ? 'automática' : 'manual'}{current.policy === 'inherit' ? ' según este equipo' : ''}</p>
-      {Number(loose) < 0 && <p class='mt-2 text-xs'>El saldo de unidades sueltas es negativo. Podés seguir vendiendo.</p>}
-    </div>}
-    {form && <form class='flex flex-col gap-3' onSubmit={event => { event.preventDefault(); void submit(event.currentTarget) }}>
-      {opening ? <label>Cajas para abrir
-        <input class='input w-full mt-1' name='count' type='number' min='1' max={form.boxes} step='1' required defaultValue='1' />
-      </label> : <>
-        <div class='grid sm:grid-cols-2 gap-3'>
-          <label>Unidades por caja
-            <input class='input w-full mt-1' type='number' min='2' max='1000000' step='1' required value={form.size || ''}
-              onInput={e => setForm({ ...form, size: Number(e.currentTarget.value) })} />
-          </label>
-          <label>Cajas cerradas
-            <input class='input w-full mt-1' type='number' min='0' max='1000000000' step='1' required value={form.boxes}
-              onInput={e => setForm({ ...form, boxes: Number(e.currentTarget.value) })} />
-          </label>
-        </div>
-        <label>Apertura al vender
-          <select class='select w-full mt-1' value={form.policy} onChange={e => setForm({ ...form, policy: e.currentTarget.value as Presentation['policy'] })}>
-            <option value='inherit'>Según el equipo</option>
-            <option value='auto'>Automática</option>
-            <option value='manual'>Manual</option>
-          </select>
-        </label>
-      </>}
-      <p class='text-xs opacity-75'>El total de {form.stock} unidades se mantiene. Solo cambia cuántas quedan dentro de cajas.</p>
-      {changed && <p role='alert'>El inventario cambió. <button type='button' class='link' onClick={() => edit(false)}>Cargar datos actuales</button></p>}
-      <div class='flex gap-2 justify-end'>
-        <button type='button' class='btn btn-sm btn-ghost' disabled={busy} onClick={() => { setForm(undefined); setMessage('') }}>Cancelar</button>
-        <button class='btn btn-sm btn-primary' disabled={busy || changed || status !== 'ready'}>{busy ? 'Guardando…' : opening ? 'Confirmar apertura' : 'Guardar'}</button>
+      <p>Apertura {automatic ? 'automática' : 'manual'}{item.policy === 'inherit' && ' según este equipo'}</p>
+      {item.boxes >= 1 && <form class='flex items-end flex-wrap gap-2' onSubmit={e => {
+        e.preventDefault()
+        void save({ action: 'open', count }, item.revision)
+      }}>
+        <label>Cajas para abrir<input class='input input-sm block w-24 mt-1' type='number' required min='1' max={Math.floor(item.boxes)} step='1' value={count || ''} onInput={e => setCount(Number(e.currentTarget.value))} /></label>
+        <button class='btn btn-sm btn-outline' disabled={busy || status !== 'ready'}>Abrir y sumar {count * item.size} un</button>
+      </form>}
+      <button class='btn btn-sm btn-ghost self-start' onClick={() => setHistory(!history)}>{history ? 'Ocultar movimientos' : 'Últimos movimientos'}</button>
+      {history && <History id={item.productId} revision={item.revision} />}
+    </>}
+    {form && <form class='flex flex-col gap-3' onSubmit={e => {
+      e.preventDefault()
+      if (selected) void save({ ...form, action: 'configure' }, form.revision)
+    }}>
+      <label>Producto que representa la caja
+        <input class='input w-full mt-1' placeholder='Buscar por nombre o código' value={query} onInput={e => setQuery(e.currentTarget.value)} />
+      </label>
+      <div class='max-h-44 overflow-auto'>
+        {candidates?.map(p => <button key={p.id} type='button' class='btn btn-ghost w-full h-auto py-2 justify-start text-left aria-pressed:bg-base-200'
+          aria-pressed={p.id === form.boxId} onClick={() => setForm({ ...form, boxId: p.id })}>
+          {p.title} · {p.codes.find(c => c?.isMain)?.code}
+        </button>)}
+        {candidates?.length === 0 && <p>Sin coincidencias</p>}
+      </div>
+      {selected && <strong>Caja seleccionada · {selected.title}</strong>}
+      <label>Unidades por caja<input class='input w-full mt-1' type='number' min='2' max='1000000' required value={form.size || ''} onInput={e => setForm({ ...form, size: Number(e.currentTarget.value) })} /></label>
+      <label>Apertura al vender unidades<select class='select w-full mt-1' value={form.policy} onChange={e => setForm({ ...form, policy: e.currentTarget.value as Presentation['policy'] })}>
+        <option value='inherit'>Según el equipo</option><option value='auto'>Automática</option><option value='manual'>Manual</option>
+      </select></label>
+      <p class='text-xs'>La vinculación conserva los precios y las existencias de ambos artículos.</p>
+      <div class='flex justify-end gap-2'>
+        <button type='button' class='btn btn-sm btn-ghost' disabled={busy} onClick={() => setForm(undefined)}>Cancelar</button>
+        <button class='btn btn-sm btn-primary' disabled={busy || !selected || status !== 'ready'}>Guardar</button>
       </div>
     </form>}
-    {!form && item && <div class='flex items-center justify-between gap-2 flex-wrap'>
-      <button class='btn btn-sm btn-outline' disabled={busy || !item.boxes || status !== 'ready'} onClick={() => edit(true)}>Abrir cajas</button>
-      <button class='btn btn-sm btn-ghost' aria-expanded={history} onClick={() => setHistory(!history)}>{history ? 'Ocultar movimientos' : 'Últimos movimientos'}</button>
-    </div>}
     {message && <p role='status'>{message}</p>}
-    {history && item && <History id={id} revision={item.revision} />}
   </section>
 }

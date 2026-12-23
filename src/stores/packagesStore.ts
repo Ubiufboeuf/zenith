@@ -5,6 +5,9 @@ import { sync } from '@/lib/sync'
 import { useSettings } from './settingsStore'
 
 export interface Presentation {
+  boxId: string
+  boxTitle: string
+  unitTitle: string
   productId: string
   size: number
   boxes: number
@@ -15,7 +18,7 @@ export interface Presentation {
 
 export interface Movement {
   id: number
-  kind: 'configure' | 'open' | 'sale'
+  kind: 'migration' | 'configure' | 'open' | 'sale'
   createdAt: string
   opened: number
   sold: number
@@ -40,6 +43,7 @@ export async function refreshPackages () {
     const data = await response.json()
     if (!response.ok || !Array.isArray(data.packages)) throw new Error()
     const items = Object.fromEntries(data.packages.map((item: Presentation) => [item.productId, item]))
+    for (const item of data.packages) items[item.boxId] = item
     if (current === generation) usePackages.setState({ items, status: 'ready' })
   } catch {
     if (current === generation) usePackages.setState({ status: 'error' })

@@ -22,7 +22,7 @@ const fields: Record<keyof Settings, [string, string, string[]?]> = {
   payment: ['Medio de pago', 'Primer pago de las ventas nuevas.', ['Efectivo', 'Débito', 'Crédito', 'Transferencia']],
   packages: ['Cajas y unidades', 'Mostrar presentaciones en este equipo. Al ocultarlas, los productos en modo heredado pasan a apertura manual en este equipo.'],
   packageAutoOpen: ['Abrir cajas automáticamente', 'Abrir las necesarias al vender unidades. Cada producto puede tener su propia regla. El stock negativo siempre está permitido.'],
-  packageDisplay: ['Formato de existencias', 'Cómo mostrar el stock del catálogo.', ['Unidades', 'Cajas y sueltas']],
+  packageDisplay: ['Formato de existencias', 'Cada artículo conserva su propio stock.', ['Solo cantidad', 'Cantidad y presentación']],
   thumbnails: ['Miniaturas', 'Mostrar imágenes junto al nombre en el catálogo.'],
   camera: ['Modo inicial', 'Usar Lens cuando la búsqueda visual esté disponible.', ['Códigos', 'Lens']],
   front: ['Cámara frontal', 'Preferir la cámara frontal al abrir el visor.'],
