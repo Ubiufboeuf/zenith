@@ -133,11 +133,9 @@ export class SyncRealtime {
   }
 
   confirmedChange (resources: readonly (typeof SYNC_RESOURCES[number])[]) {
-    // The publisher wakes after commits. Local events remain a compatibility
-    // path for a server without WebSockets and are not duplicate live pulls.
-    if (this.status === 'fallback' || this.status === 'offline') {
-      for (const resource of resources) void this.client.refresh(resource, true)
-    }
+    // A confirmed local write must not wait for a possibly lost socket event.
+    // IndexedDB and BroadcastChannel propagate the resulting delta to tabs.
+    for (const resource of resources) void this.client.refreshConfirmed(resource)
   }
 
   start () {
@@ -178,6 +176,8 @@ export class SyncRealtime {
 // Same Engine.IO path as Link, separate namespace.
 export const syncRealtime = new SyncRealtime(sync, () => API_URL
   ? io(API_URL.replace(/\/$/, '') + '/sync-v1', {
-    autoConnect: false, transports: ['websocket'], reconnectionDelayMax: 15000
+    autoConnect: false, forceNew: true,
+    transports: ['websocket', 'polling'], tryAllTransports: true,
+    timeout: 5000, reconnectionDelayMax: 15000
   })
   : undefined)

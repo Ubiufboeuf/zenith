@@ -251,6 +251,11 @@ test('browser offline hint does not prevent the connected tab from remaining liv
     await until(() => a.transport.state() === 'live' && a.client.state().products.cursor === 2 &&
       a.client.state().products.status === 'ready')
     expect(b.transport.state()).toBe('live')
+    // No sync:head is emitted for this confirmed write.
+    head.revisions.products = 3
+    b.transport.confirmedChange(['products', 'sales'])
+    await until(() => b.client.state().products.cursor === 3)
+    expect((await b.client.readOne('products', product.id))?.stock).toBe(3)
   } finally {
     stopA()
     stopB()
@@ -262,4 +267,37 @@ test('browser offline hint does not prevent the connected tab from remaining liv
     if (onLine) Object.defineProperty(navigator, 'onLine', onLine)
     else Reflect.deleteProperty(navigator, 'onLine')
   }
+})
+
+test('confirmed writes pull immediately even in live or connecting mode with no socket notification', async () => {
+  const { SyncRealtime } = await import('@/lib/sync/realtime')
+  const { client, head, calls, edit } = fakeServer()
+  await client.reconcile(structuredClone(head))
+  const transport = new SyncRealtime(client, () => undefined)
+  edit(8)
+  transport.confirmedChange(['products'])
+  await until(() => client.state().products.cursor === 2)
+  expect((await client.readOne('products', product.id))?.stock).toBe(8)
+  expect(calls.at(-1)).toBe('products:1')
+
+  // A confirmed sale refreshes both the sale and the affected stocks.
+  edit(7)
+  transport.confirmedChange(['products', 'sales'])
+  await until(() => client.state().products.cursor === 3 && calls.filter(call => call === 'sales:0').length === 2)
+  expect((await client.readOne('products', product.id))?.stock).toBe(7)
+})
+
+test('a confirmed write during an older pull queues a forced delta even with an unchanged head', async () => {
+  const { client, head, calls, edit, block } = fakeServer()
+  await client.reconcile(structuredClone(head))
+  const release = block()
+  const previous = client.refresh('products', true)
+  await until(() => calls.includes('products:1'))
+  edit(32)
+  void client.refreshConfirmed('products')
+  release()
+  await previous
+  await until(() => client.state().products.cursor === 2)
+  expect((await client.readOne('products', product.id))?.stock).toBe(32)
+  expect(calls.filter(call => call.startsWith('products:'))).toEqual(['products:0', 'products:1', 'products:1'])
 })

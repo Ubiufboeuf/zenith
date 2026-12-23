@@ -24,6 +24,7 @@ export class SyncClient {
   readonly storage: SyncStorage
   private states = { products: initial(), sales: initial() }
   private jobs = new Map<SyncResource, Promise<void>>()
+  private confirmed = new Set<SyncResource>()
   private snapshots = new Map<SyncResource, Snapshot>()
   private reads = new Map<SyncResource, Promise<Snapshot | undefined>>()
   private observed = new Map<SyncResource, SyncMeta>()
@@ -147,16 +148,29 @@ export class SyncClient {
     }))
   }
 
+  // An acknowledged write is independent of the socket watermark. If a pull
+  // was already in progress, queue a fresh one rather than reusing its result.
+  refreshConfirmed (resource: SyncResource) {
+    this.confirmed.add(resource)
+    return this.refresh(resource, true)
+  }
+
   refresh (resource: SyncResource, force = false, targetOnly = false): Promise<void> {
     const existing = this.jobs.get(resource)
     if (existing) return existing
     if (this.offline) return Promise.resolve()
+    if (this.confirmed.delete(resource)) {
+      force = true
+      targetOnly = false
+    }
     if (!force && !targetOnly && Date.now() - this.attempts[resource] < MIN_INTERVAL) return Promise.resolve()
     const generation = this.invalidations[resource]
     this.attempts[resource] = Date.now()
     const job = this.runExclusive(resource, force, targetOnly).finally(() => {
       this.jobs.delete(resource)
-      if (generation !== this.invalidations[resource] && !this.offline) {
+      if (this.confirmed.has(resource) && !this.offline) {
+        void this.refresh(resource, true)
+      } else if (generation !== this.invalidations[resource] && !this.offline) {
         this.attempts[resource] = 0
         void this.refresh(resource, !this.head, !!this.head)
       }
