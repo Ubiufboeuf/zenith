@@ -15,6 +15,7 @@ export function useProduct (id: string) {
 
   useEffect(() => {
     let controller = new AbortController()
+    const fresh = new URLSearchParams(window.location.search).get('edited') === '1'
 
     setState({ status: 'loading' })
 
@@ -23,7 +24,7 @@ export function useProduct (id: string) {
       const request = new AbortController()
       controller = request
       try {
-        const product = await getProduct(id, request.signal)
+        const product = await getProduct(id, request.signal, fresh)
 
         if (request.signal.aborted) return
 

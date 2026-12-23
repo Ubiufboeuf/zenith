@@ -239,13 +239,13 @@ export async function createProduct (payload: ProductCreationPayload, images: Dr
   }
 }
 
-export async function getProduct (id: string, signal?: AbortSignal): Promise<ProductWithCodes | null> {
-  if (typeof window !== 'undefined') {
+export async function getProduct (id: string, signal?: AbortSignal, fresh = false): Promise<ProductWithCodes | null> {
+  if (!fresh && typeof window !== 'undefined') {
     const product = await sync.readOne('products', id)
     if (signal?.aborted) throw new DOMException('Operación cancelada', 'AbortError')
     if (product) return product
   }
-  const response = await fetch(`${API_URL}/products/${encodeURIComponent(id)}?include=codes`, { signal })
+  const response = await fetch(`${API_URL}/products/${encodeURIComponent(id)}?include=codes`, { signal, cache: 'no-store' })
 
   if (response.status === 404) return null
 
@@ -269,7 +269,7 @@ export async function getProduct (id: string, signal?: AbortSignal): Promise<Pro
 }
 
 export async function getProductImages (id: string, signal?: AbortSignal): Promise<ProductImage[]> {
-  const response = await fetch(`${API_URL}/products/${encodeURIComponent(id)}/images`, { signal })
+  const response = await fetch(`${API_URL}/products/${encodeURIComponent(id)}/images`, { signal, cache: 'no-store' })
 
   if (!response.ok) {
     throw new Error('Error recuperando la galería')
@@ -284,4 +284,31 @@ export async function getProductImages (id: string, signal?: AbortSignal): Promi
   const images: ProductImage[] = data.images
 
   return [...images].sort((a, b) => a.position - b.position)
+}
+
+export async function updateProduct (before: ProductCreationPayload, after: ProductCreationPayload, images?: { before: string[], after: string[] }, uploads: DraftImage[] = []) {
+  const payload = { before, after, images }
+  const request: RequestInit = { method: 'PUT' }
+  if (uploads.length) {
+    const form = new FormData()
+    form.append('product', JSON.stringify(payload))
+    for (const image of uploads) form.append('images', image.file, image.id)
+    request.body = form
+  } else {
+    request.headers = { 'Content-Type': 'application/json' }
+    request.body = JSON.stringify(payload)
+  }
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}/products/${encodeURIComponent(before.id)}`, request)
+  } catch (error) {
+    console.error('Error de conexión al actualizar el producto', error)
+    throw new Error('No se pudo conectar con Aegis para confirmar los cambios. Revisá la conexión y reintentá sin salir de la edición.')
+  }
+
+  const result = await response.json().catch(() => null)
+  if (!response.ok || result?.success !== true || result.id !== before.id) {
+    throw new Error(result?.message ?? `No se pudo confirmar la actualización (HTTP ${response.status}).`)
+  }
+  sync.invalidate('products')
 }

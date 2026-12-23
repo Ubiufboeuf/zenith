@@ -17,7 +17,7 @@ export function ProductCreationDialog ({ controller }: { controller: ProductCrea
         </div>
         { editing && dialog.kind === 'codes' && <ProductCodesEditor codes={editing.codes} error={batchErrors.get(editing.id)?.codes} onChange={(codes) => updateBatchDraft(editing.id, { codes })} /> }
         { editing && dialog.kind === 'images' && (
-          <ProductImagesEditor
+          <ProductImagesEditor<never>
             images={editing.images}
             error={batchErrors.get(editing.id)?.images}
             onChange={(images) => updateBatchDraft(editing.id, { images })}

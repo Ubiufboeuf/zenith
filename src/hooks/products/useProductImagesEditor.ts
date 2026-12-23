@@ -2,16 +2,16 @@ import { link } from '@/models/link'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { v4 as uuid } from 'uuid'
 import type { DraftImage } from '@/lib/products/productDraft'
-import { validateImageFiles } from '@/lib/products/productImageValidation'
+import { validateEditorImages, type ExistingProductImage } from '@/lib/products/productEditorImages'
 import { requestDuration } from '@/constants/linkConstants'
 
-export interface ProductImagesEditorProps {
-  images: DraftImage[]
+export interface ProductImagesEditorProps<T extends ExistingProductImage = never> {
+  images: (DraftImage | T)[]
   error?: string
-  onChange: (images: DraftImage[]) => void
+  onChange: (images: (DraftImage | T)[]) => void
 }
 
-export function useProductImagesEditor ({ images, onChange }: ProductImagesEditorProps) {
+export function useProductImagesEditor<T extends ExistingProductImage = never> ({ images, onChange }: ProductImagesEditorProps<T>) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -50,12 +50,9 @@ export function useProductImagesEditor ({ images, onChange }: ProductImagesEdito
   function addImages (files: FileList | File[]) {
     const incoming = Array.from(files)
 
-    if (!incoming.length) return
+    if (!incoming.length || inputRef.current?.matches(':disabled')) return
 
-    const error = validateImageFiles([
-      ...images.map(({ file }) => file),
-      ...incoming
-    ])
+    const error = validateEditorImages(images, incoming)
 
     if (error) {
       setError(error)
@@ -76,7 +73,7 @@ export function useProductImagesEditor ({ images, onChange }: ProductImagesEdito
   }
 
   function moveImage (destination: number) {
-    if (!selected || destination < 0 || destination >= images.length || destination === index) return
+    if (inputRef.current?.matches(':disabled') || !selected || destination < 0 || destination >= images.length || destination === index) return
     const ordered = [...images]
     ordered.splice(index, 1)
     ordered.splice(destination, 0, selected)
@@ -85,7 +82,7 @@ export function useProductImagesEditor ({ images, onChange }: ProductImagesEdito
   }
 
   function removeImage () {
-    if (!selected) return
+    if (inputRef.current?.matches(':disabled') || !selected) return
     const remaining = images.filter((image) => image.id !== selected.id)
     setSelectedId(remaining[Math.min(index, remaining.length - 1)]?.id ?? null)
     setError('')
@@ -104,4 +101,4 @@ export function useProductImagesEditor ({ images, onChange }: ProductImagesEdito
   return { inputRef, selected, index, dragging, setDragging, setSelectedId, error, prompt, deadline, incoming, addImages, moveImage, removeImage, rejectPhoto, acceptPhoto }
 }
 
-export type ProductImagesController = ReturnType<typeof useProductImagesEditor>
+export type ProductImagesController = ReturnType<typeof useProductImagesEditor<ExistingProductImage>>

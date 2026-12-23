@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact'
 import { useState } from 'preact/hooks'
 import { CameraModal } from '@/components/ui/camera/CameraModal'
 import { closeModal, MODALS } from '@/stores/modalStore'
@@ -10,6 +11,8 @@ import { ProductImagesEditor } from './ProductImagesEditor'
 import { CameraButton } from '@/components/ui/camera/CameraButton'
 
 interface Props {
+  editing?: boolean
+  gallery?: ComponentChildren
   draft: ProductDraft
   errors: DraftErrors
   onChange: (changes: Partial<ProductDraft>) => void
@@ -39,7 +42,7 @@ export function ProductIndividual (props: Props) {
           <div class='grid gap-3 sm:grid-cols-2'>
             <ProductPriceField {...props} field='costPrice' currency='costCurrency' label='Precio de costo' />
             <ProductPriceField {...props} field='salePrice' currency='saleCurrency' label='Precio de venta' />
-            <ProductField {...props} field='stock' label='Stock inicial' numeric />
+            <ProductField {...props} field='stock' label={props.editing ? 'Stock actual' : 'Stock inicial'} numeric />
           </div>
         </section>
         <section class='rounded-xl border border-base-content/15 bg-base-100 p-5'>
@@ -76,11 +79,11 @@ export function ProductIndividual (props: Props) {
         </section>
       </div>
       <section class='rounded-xl border border-base-content/15 bg-base-100 p-4 xl:sticky xl:top-20'>
-        <ProductImagesEditor
+        {props.gallery ?? <ProductImagesEditor<never>
           images={draft.images}
           error={errors.images}
           onChange={(images) => onChange({ images })}
-        />
+        />}
       </section>
     </div>
   )

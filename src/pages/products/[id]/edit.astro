@@ -1,0 +1,10 @@
+---
+import Layout from '@/layouts/layout.astro'
+import { ProductEdit } from '@/components/products/edit/ProductEdit'
+
+const { id } = Astro.params
+---
+
+<Layout title='Editar producto' class='flex flex-col p-4 gap-6 lg:p-6'>
+  <ProductEdit id={id!} client:load />
+</Layout>

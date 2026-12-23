@@ -31,30 +31,33 @@ export function ProductHeader ({ product }: ProductDetailsSectionProps) {
         )}
       </div>
 
-      {!product ? (
-        <div class='skeleton h-5 w-24 max-w-1/3 mt-2' />
-      ) : mainCode && (
-        <button
-          type='button'
-          class='flex items-center gap-2 mt-2 max-w-1/3 min-w-0 text-sm text-base-content/60 shr:text-base-content transition-colors cursor-pointer'
-          title='Copiar código principal'
-          onClick={() => copy(mainCode.code)}
-        >
-          <Icon class={`size-4 shrink-0 ${
-            copied ? 'text-success' : failed ? 'text-error' : ''
-          }`}>
-            {copied
-              ? <IconCheck />
-              : failed
-                ? <IconX />
-                : <IconClipboard />}
-          </Icon>
+      <div class='flex flex-col sm:flex-row items-end sm:items-center gap-3 shrink-0 max-w-1/2'>
+        {product && <a href={'/products/' + product.id + '/edit'} class='btn btn-sm btn-outline'>Editar</a>}
+        {!product ? (
+          <div class='skeleton h-5 w-24 mt-2' />
+        ) : mainCode && (
+          <button
+            type='button'
+            class='flex items-center gap-2 min-w-0 text-sm text-base-content/60 shr:text-base-content transition-colors cursor-pointer'
+            title='Copiar código principal'
+            onClick={() => copy(mainCode.code)}
+          >
+            <Icon class={`size-4 shrink-0 ${
+              copied ? 'text-success' : failed ? 'text-error' : ''
+            }`}>
+              {copied
+                ? <IconCheck />
+                : failed
+                  ? <IconX />
+                  : <IconClipboard />}
+            </Icon>
 
-          <span class='font-mono truncate'>
-            {mainCode.code}
-          </span>
-        </button>
-      )}
+            <span class='font-mono truncate'>
+              {mainCode.code}
+            </span>
+          </button>
+        )}
+      </div>
     </header>
   )
 }

@@ -4,13 +4,14 @@ import { IconPlus, IconTrash, IconChevron } from '@/components/ui/Icons'
 import { MAX_PRODUCT_IMAGES } from '@/constants/imageConstants'
 import { useProductImagesEditor, type ProductImagesEditorProps } from '@/hooks/products/useProductImagesEditor'
 import { ImagePreview } from './ImagePreview'
+import type { ExistingProductImage } from '@/lib/products/productEditorImages'
 import { IncomingProductPhoto } from './IncomingProductPhoto'
 
 export { ImagePreview } from './ImagePreview'
 
-export function ProductImagesEditor (props: ProductImagesEditorProps) {
+export function ProductImagesEditor<T extends ExistingProductImage = never> (props: ProductImagesEditorProps<T>) {
   const { images, error: validationError } = props
-  const controller = useProductImagesEditor(props)
+  const controller = useProductImagesEditor<T>(props)
   const { inputRef, selected, index, dragging, setDragging, setSelectedId, error, addImages, moveImage, removeImage } = controller
 
   return (
@@ -48,8 +49,8 @@ export function ProductImagesEditor (props: ProductImagesEditorProps) {
       ) }
       <div class={selected ? 'grid grid-cols-4 gap-2 max-h-48 overflow-y-auto p-0.5' : ''}>
         { images.map((image, i) => (
-          <button key={image.id} type='button' title={`${i === 0 ? 'Portada: ' : ''}${image.file.name}`} aria-label={`Seleccionar imagen ${i + 1}: ${image.file.name}`} aria-pressed={image.id === selected?.id} class={`relative aspect-square overflow-hidden rounded-md border bg-base-200 ${image.id === selected?.id ? 'border-primary ring-1 ring-primary' : 'border-base-content/15'}`} onClick={() => setSelectedId(image.id)}>
-            <ImagePreview image={image} class='absolute inset-0 size-full object-contain' />
+          <button key={image.id} type='button' title={`${i === 0 ? 'Portada: ' : ''}${(image.file ? image.file.name : image.name)}`} aria-label={`Seleccionar imagen ${i + 1}: ${(image.file ? image.file.name : image.name)}`} aria-pressed={image.id === selected?.id} class={`relative aspect-square overflow-hidden rounded-md border bg-base-200 ${image.id === selected?.id ? 'border-primary ring-1 ring-primary' : 'border-base-content/15'}`} onClick={() => setSelectedId(image.id)}>
+            <ImagePreview image={image} thumbnail class='absolute inset-0 size-full object-contain' />
             { i === 0 && <span class='absolute bottom-1 left-1 size-2 bg-primary rounded-full ring-1 ring-base-100' /> }
           </button>
         )) }
