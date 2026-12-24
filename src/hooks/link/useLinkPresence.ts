@@ -7,21 +7,22 @@ import { requestDuration } from '@/constants/linkConstants'
 export function useLinkPresence () {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const [peer, setPeer] = useState<LinkDevice>()
-  const [request, setRequest] = useState<{ kind: LinkPermissionKind, detail: string, deadline: number, answer: (ok: boolean, persist?: boolean) => void }>()
+  const [request, setRequest] = useState<{ name: string, kind: LinkPermissionKind, detail: string, deadline: number, answer: (ok: boolean, persist?: boolean) => void }>()
   const [remember, setRemember] = useState(false)
 
   useEffect(() => {
     setSlot(document.getElementById('header-link'))
     let pending: ((ok: boolean) => void) | undefined
+    let sender = ''
     const refresh = () => {
-      const other = link.getDevices()[0]
+      const other = link.getDevices().find(device => device.connected) ?? link.getDevices().at(0)
       setPeer(other)
-      if (!other?.connected) pending?.(false)
+      if (!link.getDeviceById(sender)?.connected) pending?.(false)
     }
     const off = link.on('session:change', refresh)
-    const stop = link.on('navigation:request', ({ kind, detail, destination, reply }) => {
-      const guest = link.getDevices()[0]
-      if (pending || !guest?.connected || policy(guest.id, kind) === 'deny' || document.querySelector('dialog[open]')) return reply(false)
+    const stop = link.on('navigation:request', ({ guestId, kind, detail, destination, reply }) => {
+      const guest = link.getDeviceById(guestId)
+      if (pending || !guest?.connected || policy(guestId, kind) === 'deny' || document.querySelector('dialog[open]')) return reply(false)
       const deadline = Date.now() + requestDuration
       const timer = setTimeout(() => answer(false), requestDuration)
       function answer (yes: boolean, persist = false) {
@@ -29,17 +30,18 @@ export function useLinkPresence () {
         pending = undefined
         clearTimeout(timer)
         setRequest(undefined)
-        const ok = yes && guest.connected && policy(guest.id, kind) !== 'deny' && Date.now() < deadline && !document.querySelector('dialog[open]') && link.getDevices()[0]?.id === guest.id
-        if (ok && persist) setPolicy(guest.id, kind, 'allow')
+        const ok = yes && policy(guestId, kind) !== 'deny' && Date.now() < deadline && !document.querySelector('dialog[open]') && !!link.getDeviceById(guestId)?.connected
+        if (ok && persist) setPolicy(guestId, kind, 'allow')
         reply(ok)
-        if (ok && kind === 'sale') openSale(guest.id)
+        if (ok && kind === 'sale') openSale(guestId)
         if (ok && kind === 'navigate' && destination) location.assign(destinations[destination].path)
       }
+      sender = guestId
       pending = answer
-      if (policy(guest.id, kind) === 'allow') answer(true)
+      if (policy(guestId, kind) === 'allow') answer(true)
       else {
         setRemember(false)
-        setRequest({ answer, kind, detail, deadline })
+        setRequest({ name: guest.name, answer, kind, detail, deadline })
       }
     })
     refresh()

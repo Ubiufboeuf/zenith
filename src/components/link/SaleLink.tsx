@@ -7,9 +7,9 @@ import { statusText } from '@/lib/link/presentation'
 import { useSaleLink } from '@/hooks/link/useSaleLink'
 
 export function SaleLink ({ draftId }: { draftId: string }) {
-  const { dialog, guest, shared, status, inviting, notice, open, close, toggleShare } = useSaleLink(draftId)
+  const { dialog, guests, shares, select, guest, shared, status, inviting, notice, open, close, toggleShare } = useSaleLink(draftId)
 
-  const label = guest ? (shared ? 'Venta compartida' : 'Compartir venta') : 'Vincular venta'
+  const label = guest ? (shares.length ? 'Venta compartida' : 'Compartir venta') : 'Vincular venta'
   return <>
     <div class='mobile:col-span-2 desktop:ml-auto flex items-center gap-3 min-w-0'>
       {notice && <span role='status' class='text-sm text-accent truncate mobile:sr-only'>{notice}</span>}
@@ -22,9 +22,13 @@ export function SaleLink ({ draftId }: { draftId: string }) {
     <dialog ref={dialog} class='modal' onClose={close}>
       <div class='modal-box max-w-md flex flex-col gap-4'>
         {guest ? <>
-          <Permissions guest={guest.id} />
+          <select aria-label='Dispositivo' class='select w-full' value={guest.id} onChange={event => select(event.currentTarget.value)}>
+            {guests.map(device => <option key={device.id} value={device.id}>{device.name}{shares.includes(device.id) ? ' · Venta compartida' : ''}{device.connected ? '' : ' · Reconectando'}</option>)}
+          </select>
+          <Permissions key={guest.id} guest={guest.id} />
           {shared && <p>{guest.name} puede agregar artículos y modificar precios, descuentos y cantidades de esta venta.</p>}
-          <Button onClick={toggleShare}>{shared ? 'Dejar de compartir' : 'Compartir esta venta'}</Button>
+          <Button disabled={!shared && !guest.connected} onClick={toggleShare}>{shared ? 'Dejar de compartir' : 'Compartir esta venta'}</Button>
+          <a class='btn btn-soft' href='/link'>Vincular otro dispositivo</a>
         </> : inviting && <>
           <p class='text-sm'>Quien se vincule podrá ver y editar los artículos de esta venta. El cobro queda en este equipo.</p>
           {status === 'connected' || status === 'waiting' ? <HostPanel /> : <p role='status'>{statusText[status]}</p>}

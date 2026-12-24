@@ -11,7 +11,7 @@ export function policy (guest: string, kind: LinkPermissionKind) {
 export const grant = 'zenith:link:sale'
 
 export function openSale (guest: string) {
-  if (link.getDevices()[0]?.id !== guest || !link.isHost()) return
+  if (!link.getDeviceById(guest)?.connected || !link.isHost()) return
   sessionStorage.setItem(grant, guest)
   if (location.pathname.replace(/\/$/, '') === '/sales/new') window.dispatchEvent(new Event('link:share'))
   else location.assign('/sales/new')

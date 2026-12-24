@@ -132,3 +132,32 @@ test('Un código compartido requiere elegir un ID válido antes de sumar una uni
   scan(other.id)
   expect(added).toBe(other.id)
 })
+
+test('Dos huéspedes ven los cambios y solo el autor puede deshacer su lectura', () => {
+  const other = { ...guest, id: v4() }
+  let second!: typeof handle
+  const targets: string[] = []
+  const unshare = shareSale({
+    getDevices: () => [guest, other],
+    publishSale: (_, target) => { targets.push(target) },
+    handleActions: (handler, target) => {
+      expect(target).toBe(other.id)
+      second = handler
+      return () => {}
+    }
+  }, draftId, other.id, () => {})
+  try {
+    second({ event: 'product:scan', data: { ...version, code: '0123' } })
+    const read = { event: 'sale:read', data: null } as const
+    const firstView = handle(read) as LinkedSale
+    const secondView = second(read) as LinkedSale
+    expect(firstView.items).toEqual(secondView.items)
+    expect(firstView.undo).toBe(false)
+    expect(secondView.undo).toBe(true)
+    expect(() => handle({ event: 'product:undo', data: { draftId, revision: firstView.revision } })).toThrow()
+  } finally {
+    unshare()
+  }
+  expect(targets).toEqual([other.id, other.id])
+  expect(() => handle({ event: 'sale:read', data: null })).not.toThrow()
+})

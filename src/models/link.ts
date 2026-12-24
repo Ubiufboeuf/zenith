@@ -19,7 +19,7 @@ interface LinkReply {
 
 export class ZenithLink<Events extends LinkEvents = LinkEvents> {
   #socket?: Socket
-  #handler?: (request: LinkRequest) => LinkActions[keyof LinkActions]['result']
+  #handlers = new Map<string, (request: LinkRequest) => LinkActions[keyof LinkActions]['result']>()
   #emitter = new Emitter<Events>()
   #device?: LinkDevice
   #session?: LinkSession
@@ -93,19 +93,26 @@ export class ZenithLink<Events extends LinkEvents = LinkEvents> {
     return response.value
   }
 
-  handleActions (handler: (request: LinkRequest) => LinkActions[keyof LinkActions]['result']) {
-    this.#handler = handler
+  handleActions (handler: (request: LinkRequest) => LinkActions[keyof LinkActions]['result'], id = '*') {
+    this.#handlers.set(id, handler)
     return () => {
-      if (this.#handler === handler) this.#handler = undefined
+      if (this.#handlers.get(id) === handler) this.#handlers.delete(id)
     }
   }
 
-  publishSale (sale: LinkedSale | null) {
-    const guest = this.getDevices()[0]
-    if (this.isHost() && guest && this.#socket?.connected) this.#socket.emit('sale:update', guest.id, sale)
+  cancelInvitation () {
+    if (this.isHost() && this.isConnected()) this.#socket?.emit('link:cancel')
   }
 
-  #receive?: (file: File, reply: (ok: boolean) => void) => void
+  async removeDevice (id: string) {
+    await this.#request('link:remove', id)
+  }
+
+  publishSale (sale: LinkedSale | null, id: string) {
+    if (this.isHost() && this.getDeviceById(id)?.connected && this.#socket?.connected) this.#socket.emit('sale:update', id, sale)
+  }
+
+  #receive?: (file: File, reply: (ok: boolean) => void, sender: string) => void
 
   #editor?: string
 
@@ -132,7 +139,7 @@ export class ZenithLink<Events extends LinkEvents = LinkEvents> {
     if (this.isHost() && this.#socket?.connected) this.#socket.emit('link:context', context, this.#editor)
   }
 
-  receivePhotos (receive: (file: File, reply: (ok: boolean) => void) => void) {
+  receivePhotos (receive: (file: File, reply: (ok: boolean) => void, sender: string) => void) {
     this.#receive = receive
     this.#syncContext()
     return () => {
@@ -181,7 +188,7 @@ export class ZenithLink<Events extends LinkEvents = LinkEvents> {
     this.#setStatus('disconnected')
   }
 
-  async #request (event: 'link:create' | 'link:invite' | 'link:join' | 'link:leave' | 'link:ping', value?: string) {
+  async #request (event: 'link:create' | 'link:invite' | 'link:join' | 'link:leave' | 'link:remove' | 'link:ping', value?: string) {
     const socket = this.#socket
     if (!socket?.connected) throw new Error('Sin conexión con Aegis.')
     const reply: LinkReply = await socket.timeout(5000).emitWithAck(event, value)
@@ -205,14 +212,14 @@ export class ZenithLink<Events extends LinkEvents = LinkEvents> {
       this.#setStatus('connected')
     })
     socket.on('link:photo', (id: string, bytes: ArrayBuffer, reply: (ok: boolean) => void) => {
-      if (!this.#receive || !this.isHost() || this.getDevices()[0]?.id !== id) return reply(false)
-      this.#receive(new File([bytes], 'link-' + Date.now() + '.jpg', { type: 'image/jpeg' }), reply)
+      if (!this.#receive || !this.isHost() || !this.getDeviceById(id)?.connected) return reply(false)
+      this.#receive(new File([bytes], 'link-' + Date.now() + '.jpg', { type: 'image/jpeg' }), reply, id)
     })
     socket.on('link:navigate', (id: string, destination: LinkDestination, reply: (ok: boolean) => void) => {
-      if (!this.isHost() || this.getDevices()[0]?.id !== id || !Object.hasOwn(destinations, destination)) return reply(false)
+      if (!this.isHost() || !this.getDeviceById(id)?.connected || !Object.hasOwn(destinations, destination)) return reply(false)
       const kind = destination === 'sale' ? 'sale' : 'navigate'
       const detail = destination === 'sale' ? 'abrir la venta' : 'abrir «' + destinations[destination].label + '»'
-      this.#emitter.emit('navigation:request', { kind, destination, detail, reply })
+      this.#emitter.emit('navigation:request', { guestId: id, kind, destination, detail, reply })
     })
     socket.on('disconnect', () => {
       update()
@@ -228,12 +235,13 @@ export class ZenithLink<Events extends LinkEvents = LinkEvents> {
       if (this.isGuest() && this.getHost()?.id === hostId) this.#emitter.emit('sale:update', sale)
     })
     socket.on('link:action', (guestId: string, request: LinkRequest, reply: (response: unknown) => void) => {
-      if (!this.isHost() || this.getDevices()[0]?.id !== guestId || !this.#handler) {
+      const resolve = () => this.#handlers.get(guestId) ?? this.#handlers.get('*')
+      const handler = resolve()
+      if (!this.isHost() || !this.getDeviceById(guestId)?.connected || !handler) {
         return reply({ error: 'La acción no está disponible en el anfitrión.' })
       }
-      const handler = this.#handler
       const execute = (ok: boolean) => {
-        if (!ok || handler !== this.#handler || this.getDevices()[0]?.id !== guestId) return reply({ error: 'Acción no autorizada.' })
+        if (!ok || handler !== resolve() || !this.getDeviceById(guestId)?.connected) return reply({ error: 'Acción no autorizada.' })
         try {
           reply({ value: handler(request) })
         } catch (error) {
@@ -242,17 +250,17 @@ export class ZenithLink<Events extends LinkEvents = LinkEvents> {
       }
       if (request.event === 'sale:read' || request.event === 'thunder:query') return execute(true)
       if (request.event === 'catalog:scan') {
-        this.#emitter.emit('navigation:request', { kind: 'catalog', detail: 'buscar el código ' + request.data.code + ' en Productos', reply: execute })
+        this.#emitter.emit('navigation:request', { guestId, kind: 'catalog', detail: 'buscar el código ' + request.data.code + ' en Productos', reply: execute })
         return
       }
       if (request.event === 'product:code') {
-        this.#emitter.emit('navigation:request', { kind: 'code', detail: 'añadir el código ' + request.data.code + (request.data.target === 'MAIN' ? ' como principal' : ' como secundario'), reply: execute })
+        this.#emitter.emit('navigation:request', { guestId, kind: 'code', detail: 'añadir el código ' + request.data.code + (request.data.target === 'MAIN' ? ' como principal' : ' como secundario'), reply: execute })
         return
       }
       const detail = request.event === 'product:scan' ? 'agregar el código ' + request.data.code
         : request.event === 'product:undo' ? 'deshacer la última lectura'
           : 'modificar ' + request.data.ids.length + ' líneas'
-      this.#emitter.emit('navigation:request', { kind: request.event === 'thunder:apply' ? 'edit' : 'scan', detail, reply: execute })
+      this.#emitter.emit('navigation:request', { guestId, kind: request.event === 'thunder:apply' ? 'edit' : 'scan', detail, reply: execute })
     })
     socket.on('link:ping', (sessionId: string, reply: (ok: boolean) => void) => {
       const peer = this.getDevices()[0]
@@ -263,7 +271,7 @@ export class ZenithLink<Events extends LinkEvents = LinkEvents> {
   }
 
   #setSession (state: LinkState | null) {
-    const previous = this.getDevices()[0]
+    const previous = new Map(this.getDevices().map(device => [device.id, device]))
     const wasHost = this.isHost()
     this.#device = state?.device
     this.#session = state?.session
@@ -271,8 +279,10 @@ export class ZenithLink<Events extends LinkEvents = LinkEvents> {
     const peer = this.getDevices()[0]
     if (this.isConnected()) this.#setStatus(this.isHost() && !peer ? 'waiting' : 'connected')
     this.#emitter.emit('session:change', this.#session)
-    if (previous && previous.id !== peer?.id) this.#emitter.emit('device:disconnected', { ...previous, connected: false })
-    if (peer && peer.id !== previous?.id) this.#emitter.emit('device:connected', peer)
+    for (const device of this.getDevices()) {
+      if (!previous.delete(device.id)) this.#emitter.emit('device:connected', device)
+    }
+    for (const device of previous.values()) this.#emitter.emit('device:disconnected', { ...device, connected: false })
   }
 
   #setStatus (status: LinkStatus) {

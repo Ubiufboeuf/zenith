@@ -29,8 +29,10 @@ export function useProductImagesEditor<T extends ExistingProductImage = never> (
 
   const pending = useRef<((ok: boolean) => void) | undefined>(undefined)
   useEffect(() => {
-    const stop = link.receivePhotos((file, reply) => {
+    let sender = ''
+    const stop = link.receivePhotos((file, reply, id) => {
       if (pending.current || !inputRef.current || inputRef.current.matches(':disabled')) return reply(false)
+      sender = id
       deadline.current = Date.now() + requestDuration
       const timer = setTimeout(() => pending.current?.(false), requestDuration)
       pending.current = accepted => {
@@ -42,7 +44,7 @@ export function useProductImagesEditor<T extends ExistingProductImage = never> (
       setIncoming(file)
     })
     const off = link.on('session:change', () => {
-      if (!link.getDevices()[0]?.connected) pending.current?.(false)
+      if (!link.getDeviceById(sender)?.connected) pending.current?.(false)
     })
     return () => { pending.current?.(false); stop(); off() }
   }, [])

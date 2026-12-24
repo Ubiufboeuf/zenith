@@ -19,7 +19,7 @@ export function shareSale (link: Pick<ZenithLink, 'getDevices' | 'publishSale' |
 
   function current () {
     const state = useNewSaleStore.getState()
-    if (state.draftId !== draftId || link.getDevices()[0]?.id !== guestId) throw new Error('La venta ya no está compartida.')
+    if (state.draftId !== draftId || !link.getDevices().some(device => device.id === guestId && device.connected)) throw new Error('La venta ya no está compartida.')
     if (state.listedItems.length > 300) throw new Error('Link admite hasta 300 artículos por venta.')
     return state
   }
@@ -111,13 +111,13 @@ export function shareSale (link: Pick<ZenithLink, 'getDevices' | 'publishSale' |
   function publish () {
     clearTimeout(timer)
     try {
-      link.publishSale(snapshot())
+      link.publishSale(snapshot(), guestId)
     } catch {
-      link.publishSale(null)
+      link.publishSale(null, guestId)
     }
   }
 
-  const stop = link.handleActions(handle)
+  const stop = link.handleActions(handle, guestId)
   const unsubscribe = useNewSaleStore.subscribe((state, previous) => {
     if (state.draftId === previous.draftId && state.listedItems === previous.listedItems &&
         state.currency === previous.currency && state.generalDiscount === previous.generalDiscount &&
@@ -134,6 +134,6 @@ export function shareSale (link: Pick<ZenithLink, 'getDevices' | 'publishSale' |
     clearTimeout(timer)
     stop()
     unsubscribe()
-    if (link.getDevices()[0]?.id === guestId) link.publishSale(null)
+    if (link.getDevices().some(device => device.id === guestId)) link.publishSale(null, guestId)
   }
 }

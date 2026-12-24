@@ -40,6 +40,7 @@ export function useLinkInvitation () {
 
     return () => {
       active = false
+      link.cancelInvitation()
       clearInterval(timer)
     }
   }, [refresh])

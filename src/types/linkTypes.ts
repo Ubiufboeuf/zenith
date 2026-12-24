@@ -84,7 +84,7 @@ export const destinations = {
 export type LinkDestination = keyof typeof destinations
 
 export interface LinkEvents {
-  'navigation:request': { kind: 'sale' | 'scan' | 'edit' | 'navigate' | 'code' | 'catalog', destination?: LinkDestination, detail: string, reply: (ok: boolean) => void }
+  'navigation:request': { guestId: string, kind: 'sale' | 'scan' | 'edit' | 'navigate' | 'code' | 'catalog', destination?: LinkDestination, detail: string, reply: (ok: boolean) => void }
   'sale:update': LinkedSale | null
   'device:connected': LinkDevice
   'device:disconnected': LinkDevice

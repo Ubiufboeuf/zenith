@@ -7,8 +7,11 @@ import { grant } from '@/lib/link/permissions'
 export function useSaleLink (draftId: string) {
   const dialog = useRef<HTMLDialogElement>(null)
   const pairing = useRef(false)
-  const [guest, setGuest] = useState<LinkDevice>()
-  const [shared, setShared] = useState(false)
+  const [guests, setGuests] = useState<LinkDevice[]>([])
+  const [shares, setShares] = useState<string[]>([])
+  const [selected, select] = useState('')
+  const guest = guests.find(device => device.id === selected) ?? guests.at(0)
+  const shared = !!guest && shares.includes(guest.id)
   const [status, setStatus] = useState(link.getStatus())
   const [inviting, setInviting] = useState(false)
   const [notice, setNotice] = useState('')
@@ -16,40 +19,48 @@ export function useSaleLink (draftId: string) {
   useEffect(() => {
     const off = link.on('status:change', setStatus)
     function refresh () {
-      const device = link.getDevices()[0]
-      if (device?.role !== 'guest') return
-      setGuest(device)
-      if (pairing.current) {
-        sessionStorage.setItem(grant, device.id)
-      }
-      if (sessionStorage.getItem(grant) === device.id) {
-        sessionStorage.setItem(grant, device.id + ':' + draftId)
+      const devices = link.getDevices().filter(device => device.role === 'guest')
+      setGuests(devices)
+      const target = pairing.current ? devices.at(0)?.id : sessionStorage.getItem(grant)
+      if (target && devices.some(device => device.id === target)) {
+        sessionStorage.setItem(grant + ':' + target, draftId)
+        sessionStorage.removeItem(grant)
+        select(target)
         pairing.current = false
         setInviting(false)
         dialog.current?.close()
       }
-      setShared(sessionStorage.getItem(grant) === device.id + ':' + draftId)
+      setShares(devices.filter(device => sessionStorage.getItem(grant + ':' + device.id) === draftId).map(device => device.id))
     }
     refresh()
     const connected = link.on('session:change', refresh)
     window.addEventListener('link:share', refresh)
-    const disconnected = link.on('device:disconnected', () => {
-      setGuest(undefined)
-      setShared(false)
-      setNotice('')
-      dialog.current?.close()
-    })
     return () => {
       off()
       connected()
-      disconnected()
       window.removeEventListener('link:share', refresh)
     }
   }, [draftId])
 
+  const subscriptions = useRef(new Map<string, () => void>())
+  useLayoutEffect(() => () => {
+    for (const stop of subscriptions.current.values()) stop()
+    subscriptions.current.clear()
+  }, [draftId])
+
   useLayoutEffect(() => {
-    if (guest?.connected && shared) return shareSale(link, draftId, guest.id, setNotice, crypto.getRandomValues(new Uint32Array(1))[0])
-  }, [draftId, guest, shared])
+    const active = new Set(guests.filter(device => device.connected && shares.includes(device.id) &&
+      sessionStorage.getItem(grant + ':' + device.id) === draftId).map(device => device.id))
+    const running = subscriptions.current
+    for (const [id, stop] of running) {
+      if (active.has(id)) continue
+      stop()
+      running.delete(id)
+    }
+    for (const id of active) {
+      if (!running.has(id)) running.set(id, shareSale(link, draftId, id, setNotice, crypto.getRandomValues(new Uint32Array(1))[0]))
+    }
+  }, [draftId, guests, shares])
 
   useEffect(() => {
     if (!notice) return
@@ -79,11 +90,12 @@ export function useSaleLink (draftId: string) {
 
   function toggleShare () {
     if (!guest) return
-    if (shared) sessionStorage.removeItem(grant)
-    else sessionStorage.setItem(grant, guest.id + ':' + draftId)
-    setShared(!shared)
+    const key = grant + ':' + guest.id
+    if (shared) sessionStorage.removeItem(key)
+    else sessionStorage.setItem(key, draftId)
+    window.dispatchEvent(new Event('link:share'))
     dialog.current?.close()
   }
 
-  return { dialog, guest, shared, status, inviting, notice, open, close, toggleShare }
+  return { dialog, guests, shares, select, guest, shared, status, inviting, notice, open, close, toggleShare }
 }
