@@ -9,6 +9,7 @@ export interface SelectOption {
 }
 
 interface SelectProps {
+  ariaLabel?: string
   selectRef?: RefObject<HTMLSelectElement>
   options: (SelectOption | string)[]
   defaultValue?: SelectOption | string
@@ -18,7 +19,7 @@ interface SelectProps {
   disabled?: boolean
 }
 
-export function Select ({ selectRef, options, defaultValue, value, onChange, class: className = '', disabled }: SelectProps) {
+export function Select ({ ariaLabel, selectRef, options, defaultValue, value, onChange, class: className = '', disabled }: SelectProps) {
   const selectId = useId()
 
   function handleChange (event: TargetedEvent<HTMLSelectElement>) {
@@ -45,6 +46,7 @@ export function Select ({ selectRef, options, defaultValue, value, onChange, cla
 
   return (
     <select
+      aria-label={ariaLabel}
       ref={selectRef}
       defaultValue={
         value === undefined

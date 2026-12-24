@@ -4,7 +4,7 @@ import { Progress } from '../Progress'
 
 export function HorizontalBarChart ({ items, class: className = '' }: HorizontalBarChartProps) {
   const chartId = useId()
-  const maxValue = Math.max(...items.map(({ value }) => value))
+  const maxValue = Math.max(0, ...items.map(({ value }) => value)) || 1
   
   return (
     <article class={`${className} h-full w-full flex flex-col gap-3`}>
@@ -15,8 +15,8 @@ export function HorizontalBarChart ({ items, class: className = '' }: Horizontal
         return (
           <div key={`hb_chart-${chartId}-item-${id}`} class='h-fit w-full'>
             <div class='h-fit w-full flex justify-between pb-0.5'>
-              <span class='text-sm'>{label}</span>
-              <div>
+              <a href={`/products/${id}`} title={label} class='link link-hover text-sm line-clamp-1 h-fit'>{label}</a>
+              <div class='min-w-fit'>
                 <span class='text-sm font-semibold'>{val}</span>
                 <span class='text-sm font-semibold text-base-content/50'>{val ? ` ${subText}` : subText}</span>
               </div>

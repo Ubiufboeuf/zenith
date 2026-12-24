@@ -14,6 +14,7 @@ export interface LineChartProps {
   columns: string[]
   rows: string[]
   points: number[][]
+  titles?: string[]
   pointSize: string
   pointStrokeWidth: string
 }

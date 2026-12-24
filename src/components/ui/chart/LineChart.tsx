@@ -6,7 +6,7 @@ const paddingX = 24
 const paddingY = 24
 const textSpace = 24
 
-export function LineChart ({ size, columns, rows, points, pointSize, pointStrokeWidth }: LineChartProps) {
+export function LineChart ({ size, columns, rows, points, titles, pointSize, pointStrokeWidth }: LineChartProps) {
   const id = useId()
   const gradientId = `gradient-${id}`
 
@@ -26,7 +26,7 @@ export function LineChart ({ size, columns, rows, points, pointSize, pointStroke
     Y + paddingY + textSpace
   ].join(' ')
 
-  const areaD = `${pathD} L ${lastPoint[0]} ${Y} L ${firstPoint[0]} ${Y} Z`
+  const areaD = !points.length ? "" : `${pathD} L ${lastPoint[0]} ${Y} L ${firstPoint[0]} ${Y} Z`
 
   return (
     <article class='h-full w-full flex flex-col items-center overflow-hidden'>
@@ -66,6 +66,7 @@ export function LineChart ({ size, columns, rows, points, pointSize, pointStroke
 
         { points.map(([x, y], idx) => (
           <g key={`chart-${id}-group-${idx}`}>
+            {titles?.[idx] && <title>{titles[idx]}</title>}
             <circle
               cx={x} cy={y} r={pointSize}
               stroke-width={pointStrokeWidth}

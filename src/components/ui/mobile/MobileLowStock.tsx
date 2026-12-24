@@ -1,40 +1,10 @@
-import { _low_stock_mocked_products, getMargin, getShortCategory, getStockSeverity } from '@/components/dashboard/LowStock'
+import { useInventory } from '@/lib/dashboard/cards'
+import { getShortCategory } from '@/components/dashboard/LowStock'
 import { Icon } from '../Icon'
 import { IconAlert, IconCritical, IconPackage } from '../Icons'
 
-const products = _low_stock_mocked_products
-  .filter((p) => p.stock <= p.warningStock)
-  .toSorted((a, b) => {
-    const severityA = getStockSeverity(a)
-    const severityB = getStockSeverity(b)
-
-    if (severityA !== severityB) {
-      return severityA - severityB
-    }
-
-    const marginA = getMargin(a)
-    const marginB = getMargin(b)
-    if (marginA !== marginB) {
-      return marginA - marginB
-    }
-
-    return a.stock - b.stock
-  })
-
-let critic = 0
-let warning = 0
-
-for (const prod of products) {
-  if (prod.stock <= prod.criticalStock) {critic++; continue}
-  if (prod.stock <= prod.warningStock) warning++
-}
-
-const state =
-  critic ? 'critic' :
-  warning ? 'warning' :
-  'normal'
-
 export function MobileLowStock () {
+  const { state, products, warning, critic } = useInventory()
   return (
     <article class={`${state} group card flex flex-col gap-2 h-full max-h-full w-full min-w-full p-4 border [.critic]:border-error/50 [.warning]:border-warning/50 border-base-content/20 bg-base-100`}>
       <div class='flex items-center justify-between gap-2 flex-wrap'>
@@ -53,11 +23,9 @@ export function MobileLowStock () {
       </div>
       <div class='h-full w-full flex overflow-y-scroll scrollbar-thin'>
         <ul class='list h-fit min-h-fit w-full'>
-          { products.map(({ id, title, category, stock, criticalStock, warningStock }) => {
+          { products.map(({ id, title, category, stock }) => {
             const state =
-              stock <= criticalStock ? 'critic' :
-              stock <= warningStock ? 'warning' :
-              'normal'
+              stock <= 0 ? 'critic' : 'warning'
 
             const shortCategory = getShortCategory(category)
               
@@ -65,7 +33,7 @@ export function MobileLowStock () {
               <li key={`low-stock-${id}`} class='list-row items-center'>
                 <div class='flex flex-row gap-4 items-center'>
                   <span class={`${state} badge badge-sm [.critic]:badge-error [.warning]:badge-warning [.normal]:badge-soft`}>{stock}</span>
-                  <span class='text-base-content/50 list-col-grow'>({shortCategory})</span>
+                  <span class='text-base-content/50 list-col-grow'>{shortCategory && `(${shortCategory})`}</span>
                 </div>
                 <a href={`/products/${id}`} class='link link-hover list-col-grow font-semibold line-clamp-2'>
                   {title}

@@ -1,15 +1,16 @@
-import { salesByCurrency } from '@/components/dashboard/TodaySalesCard'
+import { useCurrencySales } from '@/lib/dashboard/cards'
 import { TrendBadge } from '../badges/TrendBadge'
 import { SegmentedBarChart } from '../chart/SegmentedBarChart'
 import { Dot } from '../Dot'
 import { SEGMENT_COLORS } from '@/constants/ui/chartConstants'
 
 export function MobileTodaySalesCard () {
+  const { salesByCurrency, trend } = useCurrencySales()
   return (
     <article class='card flex flex-col gap-2 h-full w-full min-w-full p-4 border border-base-content/20 bg-base-100'>
       <div class='w-full flex justify-between items-center'>
         <span class='text-sm font-semibold text-base-content'>Ventas por divisa</span>
-        <TrendBadge label='20.4%' sentiment='positive' class='border-none bg-transparent p-0' />
+        <TrendBadge {...trend} class='border-none bg-transparent p-0' />
       </div>
       <div class='h-6 w-full'>
         <SegmentedBarChart segments={salesByCurrency} />

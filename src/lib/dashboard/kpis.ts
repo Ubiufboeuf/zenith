@@ -2,9 +2,27 @@ import type { Currency } from '@/types/currencyTypes'
 import type { KPIData } from '@/types/ui/kpiTypes'
 import { formatCurrency } from '@/utils/currencies'
 
+export type Period = 'seven' | 'week' | 'thirty' | 'month'
+export type DashboardData = KPIsResponse['kpis']
+
+interface RankedProduct {
+  period: Period
+  id: string
+  title: string
+  units: number
+  revenueUYU: number
+}
+
 interface KPIsResponse {
   success: boolean
   kpis: {
+    dates: string[]
+    periods: Record<Period, number>
+    daily: { day: string, currency: Currency, amount: number, uyu: number, operations: number }[]
+    inventory: { id: string, title: string, category: string, stock: number }[]
+    critical: number
+    ranking: RankedProduct[]
+    unitRanking: RankedProduct[]
     todaySales: {
       current: number
       previous: number
@@ -26,7 +44,7 @@ interface KPIsResponse {
   }
 }
 
-export async function getKPIs (signal?: AbortSignal): Promise<Record<string, KPIData>> {
+export async function getKPIs (signal?: AbortSignal): Promise<DashboardData> {
   const response = await fetch(
     `${import.meta.env.PUBLIC_API_URL}/dashboard/kpis`, { signal }
   )
@@ -37,16 +55,20 @@ export async function getKPIs (signal?: AbortSignal): Promise<Record<string, KPI
 
   const data: KPIsResponse = await response.json()
 
-  if (!data.success) {
+  if (!data.success || !data.kpis?.dates?.length) {
     throw new Error('Error obteniendo los KPIs')
   }
 
+  return data.kpis
+}
+
+export function formatKPIs (data: DashboardData): Record<string, KPIData> {
   const {
     todaySales,
     transactions,
     activeProducts,
     clients
-  } = data.kpis
+  } = data
 
   const salesChange = todaySales.previous
     ? ((todaySales.current - todaySales.previous) / todaySales.previous) * 100

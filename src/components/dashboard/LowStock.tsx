@@ -1,7 +1,8 @@
+import { useInventory } from '@/lib/dashboard/cards'
 import { Icon } from '../ui/Icon'
 import { IconAlert, IconCritical, IconPackage } from '../ui/Icons'
 
-export const _low_stock_mocked_categories: Record<string, string> = {
+export const shortCategories: Record<string, string> = {
   procesadores: 'CPU',
   'memoria ram': 'RAM',
   'memorias ram': 'RAM',
@@ -10,134 +11,11 @@ export const _low_stock_mocked_categories: Record<string, string> = {
 }
 
 export function getShortCategory (cat: string): string {
-  return _low_stock_mocked_categories[cat.toLowerCase()] ?? cat
+  return shortCategories[cat.toLowerCase()] ?? cat
 }
-
-export const _low_stock_mocked_products = [
-  {
-    id: 'a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d',
-    title: 'AMD Ryzen 5 5600G',
-    subtitle: '6 Cores, 12 Threads, Radeon Graphics',
-    provider: 'AMD Direct',
-    brand: 'AMD',
-    category: 'Procesadores',
-    costPrice: 11500,
-    costCurrency: 'USD',
-    salePrice: 14500,
-    saleCurrency: 'USD',
-    stock: 6,
-    warningStock: 5,
-    criticalStock: 2
-  },
-  {
-    id: 'b2c3d4e5-f6a7-8b9c-0d1e-2f3a4b5c6d7e',
-    title: 'Intel Core i5 12400F',
-    subtitle: '6 Cores P-Core, 2.5GHz Base, LGA1700',
-    provider: 'Intel Distribution',
-    brand: 'Intel',
-    category: 'Procesadores',
-    costPrice: 12000,
-    costCurrency: 'USD',
-    salePrice: 15500,
-    saleCurrency: 'USD',
-    stock: 5,
-    warningStock: 5,
-    criticalStock: 3
-  },
-  {
-    id: '239395d5-7679-462e-a640-73191e4b9ab1',
-    title: 'Logitech G PRO X Superlight 2',
-    subtitle: 'Wireless Gaming Mouse, Hero 2 Sensor',
-    provider: 'Logitech',
-    brand: 'Logitech G',
-    category: 'Periféricos',
-    costPrice: 11000,
-    costCurrency: 'USD',
-    salePrice: 15900,
-    saleCurrency: 'USD',
-    stock: 50,
-    warningStock: 10,
-    criticalStock: 3
-  },
-  {
-    id: 'c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f',
-    title: 'Kingston FURY Beast 16GB DDR4',
-    subtitle: '3200MHz CL16 Desktop Memory Module',
-    provider: 'Kingston Tech',
-    brand: 'Kingston',
-    category: 'Memorias RAM',
-    costPrice: 3200,
-    costCurrency: 'USD',
-    salePrice: 4800,
-    saleCurrency: 'USD',
-    stock: 2,
-    warningStock: 5,
-    criticalStock: 3
-  },
-  {
-    id: 'd4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f9a',
-    title: 'Intel Celeron N4020',
-    subtitle: 'Dual Core 1.1GHz, Integrated UHD 600',
-    provider: 'Intel Distribution',
-    brand: 'Intel',
-    category: 'Procesadores',
-    costPrice: 2500,
-    costCurrency: 'USD',
-    salePrice: 3800,
-    saleCurrency: 'USD',
-    stock: 0,
-    warningStock: 2,
-    criticalStock: 1
-  }
-]
-
-type Product = typeof _low_stock_mocked_products[number];
-
-export function getStockSeverity (p: Product): number {
-  if (p.stock === 0) return 0
-  if (p.stock <= p.criticalStock) return 1
-  if (p.stock <= p.warningStock) return 2
-  return 3
-}
-
-export function getMargin (p: Product): number {
-  if (p.stock <= p.criticalStock) return p.stock  
-  return p.stock - p.criticalStock
-}
-
-const products = _low_stock_mocked_products
-  .filter((p) => p.stock <= p.warningStock)
-  .toSorted((a, b) => {
-    const severityA = getStockSeverity(a)
-    const severityB = getStockSeverity(b)
-
-    if (severityA !== severityB) {
-      return severityA - severityB
-    }
-
-    const marginA = getMargin(a)
-    const marginB = getMargin(b)
-    if (marginA !== marginB) {
-      return marginA - marginB
-    }
-
-    return a.stock - b.stock
-  })
-
-let critic = 0
-let warning = 0
-
-for (const prod of products) {
-  if (prod.stock <= prod.criticalStock) {critic++; continue}
-  if (prod.stock <= prod.warningStock) warning++
-}
-
-const state =
-  critic ? 'critic' :
-  warning ? 'warning' :
-  'normal'
 
 export function LowStock () {
+  const { state, products, warning, critic } = useInventory()
   return (
     <div class={`${state} group card h-full w-full flex flex-col overflow-hidden gap-4 p-6 border [.critic]:border-error/50 [.warning]:border-warning/50 border-base-content/20 bg-base-100`}>
       <div class='flex items-center justify-between gap-2 flex-wrap'>
@@ -156,20 +34,18 @@ export function LowStock () {
       </div>
       <div class='h-full w-full flex overflow-y-auto scrollbar-thin'>
         <ul class='list h-fit w-full'>
-          { products.map(({ id, title, category, stock, criticalStock, warningStock }) => {
+          { products.map(({ id, title, category, stock }) => {
             const state =
-              stock <= criticalStock ? 'critic' :
-              stock <= warningStock ? 'warning' :
-              'normal'
+              stock <= 0 ? 'critic' : 'warning'
 
             const shortCategory = getShortCategory(category)
               
             return (
-              <li key={`low-stock-${id}`} class='list-row'>
-                <a href={`/products/${id}`} class='link link-hover list-col-grow font-semibold'>
+              <li key={`low-stock-${id}`} class='list-row text-wrap'>
+                <a href={`/products/${id}`} title={title} class='link link-hover list-col-grow font-semibold line-clamp-2'>
                   {title}
                 </a>
-                <span class='text-base-content/50 list-col-grow'>({shortCategory})</span>
+                <span class='text-base-content/50 list-col-grow text-nowrap text-end'>{shortCategory ? `(${shortCategory})` : '—'}</span>
                 <span class={`${state} badge badge-sm [.critic]:badge-error [.warning]:badge-warning [.normal]:badge-soft`}>{stock}</span>
               </li>
             )
